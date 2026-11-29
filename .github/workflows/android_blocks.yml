@@ -28,14 +28,14 @@ jobs:
         run: |
           mkdir -p www/assets
           sed -e 's#\.\./assets/#assets/#g' -e 's#<script>#<script>window.ZB_APP = true;#' ../blast/index.html > www/index.html
-          mkdir -p www/assets/zibo/png www/assets/chars www/assets/scenes www/assets/fonts www/assets/sfx www/assets/music www/assets/video
+          mkdir -p www/assets/zibo/png www/assets/scenes www/assets/fonts www/assets/sfx www/assets/music
           cp ../assets/zibo/png/*.webp www/assets/zibo/png/
-          cp ../assets/chars/*_front.webp www/assets/chars/
+          cp ../blast/icon.png www/
           cp ../assets/scenes/*.webp www/assets/scenes/
           cp ../assets/fonts/baloo2-800.woff www/assets/fonts/
           cp ../assets/sfx/*.ogg www/assets/sfx/
           cp ../assets/music/menu.ogg www/assets/music/
-          cp ../assets/video/intro.mp4 www/assets/video/
+          mkdir -p www/assets/chars/hd && cp ../assets/chars/hd/*.webp www/assets/chars/hd/
           du -sh www
 
       - name: Capacitor kur ve Android projesini oluştur

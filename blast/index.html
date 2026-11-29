@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#141d48">
 <title>Zibo Blocks</title>
+<link rel="icon" href="icon.png">
 <link rel="preload" href="../assets/fonts/baloo2-800.woff" as="font" type="font/woff" crossorigin>
 <style>
 @font-face { font-family: 'Baloo'; src: url('../assets/fonts/baloo2-800.woff') format('woff'); font-weight: 800; font-display: swap; }
@@ -61,7 +62,7 @@ canvas#c { position: relative; z-index: 2; touch-action: none; }
 .hbot { width: 100%; max-width: 520px; padding: 12px 18px calc(env(safe-area-inset-bottom) + 14px); display: flex; flex-direction: column; gap: 8px; }
 .play { border: 0; border-radius: 22px; padding: 16px; font: 800 30px 'Baloo', sans-serif; color: #3a2200; background: linear-gradient(#ffe066, #ffb703); box-shadow: 0 6px 0 #b86e00; animation: pulse 1.4s ease-in-out infinite; }
 .play small { display: block; font-size: 15px; opacity: .8; } @keyframes pulse { 50% { transform: scale(1.04); } }
-.row2 { display: flex; gap: 8px; } .row2 button { flex: 1; border: 2px solid rgba(255,255,255,.4); border-radius: 14px; background: rgba(255,255,255,.08); color: #fff; font: 800 15px 'Baloo', sans-serif; padding: 10px; }
+.row2 { display: flex; gap: 8px; } .row2 button { flex: 1; white-space: nowrap; font-size: 14px !important; border: 2px solid rgba(255,255,255,.4); border-radius: 14px; background: rgba(255,255,255,.08); color: #fff; font: 800 15px 'Baloo', sans-serif; padding: 10px; }
 .goal { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; margin-top: 2px; background: rgba(0,0,0,.35); padding: 4px 12px; border-radius: 99px; font-size: 17px; }
 .goal img { width: 30px; height: 30px; object-fit: contain; background: #bfe6ff; border-radius: 8px; }
 .story { position: fixed; inset: 0; z-index: 30; background: #000; }
@@ -84,7 +85,7 @@ canvas#c { position: relative; z-index: 2; touch-action: none; }
 .cine .zb.pop { animation: zpop .55s cubic-bezier(.2,1.6,.4,1) forwards; } @keyframes zpop { from { opacity: 0; transform: translateY(60%) scale(.3); } to { opacity: 1; transform: none; } }
 .cine .zb.cast { animation: zcast .5s ease-in-out 3 alternate; opacity: 1; } @keyframes zcast { to { transform: translateY(-14px) scale(1.06) rotate(-3deg); } }
 .cine .zb.run { opacity: 1; transition: transform 2.4s cubic-bezier(.45,0,.9,.6); transform: translate(80vw, -18vh) scale(.55); }
-.cine .kid { position: absolute; width: 19vw; max-width: 110px; bottom: 15%; opacity: 0; transition: all .4s; }
+.cine .kid { position: absolute; width: 22vw; max-width: 128px; bottom: 15%; filter: drop-shadow(0 6px 6px rgba(0,0,0,.5)); opacity: 0; transition: all .4s; }
 .cine .kid.on { opacity: 1; animation: kdance .5s ease-in-out infinite alternate; } @keyframes kdance { to { transform: translateY(-10px) rotate(4deg); } }
 .cine .kid.ice { animation: none; filter: saturate(.3) brightness(1.1); }
 .cine .kid.ice::after { content: ''; }
@@ -96,7 +97,21 @@ canvas#c { position: relative; z-index: 2; touch-action: none; }
 .cine .tt b { color: #ffe27a; font-size: 30px; display: block; }
 .cine .skip { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + 12px); border: 0; border-radius: 99px; background: rgba(0,0,0,.5); color: #fff; font: 800 15px 'Baloo', sans-serif; padding: 8px 16px; }
 .cine.shake { animation: cshake .45s; } @keyframes cshake { 20% { transform: translate(-8px, 4px); } 40% { transform: translate(7px, -5px); } 60% { transform: translate(-5px, 3px); } 80% { transform: translate(3px, -2px); } }
-.cine video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 2; background: #000; }
+.ttl { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #0d1430; overflow: hidden; transition: opacity .45s; }
+.ttl.out { opacity: 0; pointer-events: none; }
+.ttl .tbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.55) saturate(1.1); transform: scale(1.08); animation: tbg 14s ease-in-out infinite alternate; }
+@keyframes tbg { to { transform: scale(1.0) translateY(-2%); } }
+.ttl::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgba(13,20,48,0) 30%, rgba(13,20,48,.85) 100%); }
+.tlogo { position: relative; z-index: 2; text-align: center; margin-top: -8vh; animation: tin .7s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes tin { from { opacity: 0; transform: scale(.6) translateY(-30px); } }
+.tlogo .z { font-size: 76px; line-height: .9; color: #ffe27a; letter-spacing: 2px; -webkit-text-stroke: 3px #7a3e00; text-shadow: 0 6px 0 #7a3e00, 0 12px 20px rgba(0,0,0,.5); }
+.tlogo .bl { display: flex; gap: 5px; justify-content: center; margin-top: 10px; }
+.tlogo .bl span { width: 46px; height: 50px; border-radius: 10px; background: linear-gradient(var(--c), var(--d)); color: #fff; font-size: 32px; line-height: 50px; text-shadow: 0 2px 0 rgba(0,0,0,.35); box-shadow: inset 0 4px 0 rgba(255,255,255,.35), 0 5px 0 rgba(0,0,0,.35); animation: tbl .5s cubic-bezier(.2,1.6,.4,1) both; animation-delay: calc(.35s + var(--i) * .07s); }
+@keyframes tbl { from { opacity: 0; transform: translateY(-60px); } }
+.ttl .tz { position: relative; z-index: 2; width: 58vw; max-width: 270px; margin: 6px 0 4px; filter: drop-shadow(0 12px 14px rgba(0,0,0,.55)); animation: tzb 2.4s ease-in-out infinite; }
+@keyframes tzb { 50% { transform: translateY(-8px) rotate(-2deg); } }
+.ttl .tplay { position: relative; z-index: 2; width: 70%; max-width: 300px; font-size: 26px; padding: 14px; animation: pulse 1.3s ease-in-out infinite; }
+.ttl .tv { position: absolute; z-index: 2; bottom: calc(env(safe-area-inset-bottom) + 10px); opacity: .5; font-size: 12px; }
 
 .home.map { overflow-y: auto; display: block; }
 .home.map .htop { position: sticky; top: 0; z-index: 5; background: linear-gradient(#0d1430, rgba(13,20,48,0)); padding-bottom: 10px; }
@@ -186,9 +201,16 @@ function audio() { if (AC) return; try { AC = new (window.AudioContext || window
 function sfx(k, rate, vol) { if (muted || !AC || !buf[k]) return; const s = AC.createBufferSource(); s.buffer = buf[k]; s.playbackRate.value = rate || 1; const g = AC.createGain(); g.gain.value = vol == null ? 0.7 : vol; s.connect(g); g.connect(AC.destination); s.start(); }
 let music = null;
 function startMusic() { if (muted || !AC || music) return; fetch('../assets/music/menu.ogg').then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { if (muted || music) return; const s = AC.createBufferSource(); s.buffer = b; s.loop = true; const g = AC.createGain(); g.gain.value = 0.32; s.connect(g); g.connect(AC.destination); s.start(); music = { s, g }; }).catch(() => {}); }
+// (29 Kas) arka plana geçince / reklam açıkken ses tamamen durur, dönünce devam eder
+let adOn = false;
+function hush() { if (AC && AC.state === 'running') AC.suspend().catch(() => {}); }
+function wake() { if (AC && !muted && !adOn && !document.hidden && AC.state !== 'running') AC.resume().catch(() => {}); }
+document.addEventListener('visibilitychange', () => document.hidden ? hush() : wake());
+window.addEventListener('pagehide', hush); window.addEventListener('pageshow', wake);
+document.addEventListener('pause', hush); document.addEventListener('resume', () => setTimeout(wake, 300));
 function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
 $('snd').textContent = muted ? '🔇' : '🔊';
-$('snd').onclick = () => { muted = !muted; store.set('mute', muted); $('snd').textContent = muted ? '🔇' : '🔊'; if (muted && music) { music.s.stop(); music = null; } else { audio(); startMusic(); } };
+$('snd').onclick = () => { muted = !muted; store.set('mute', muted); $('snd').textContent = muted ? '🔇' : '🔊'; if (muted && music) { music.s.stop(); music = null; } else { audio(); wake(); startMusic(); } };
 
 // ---- tahta ----
 const N = 8;
@@ -204,7 +226,7 @@ const SHAPES = [
 let board, tray, score, best = store.get('best', 0), coins = store.get('coins', 0), combo, sinceClear, revived, moves, gameOn;
 // ---- HİKÂYE / SEVİYE (Royal Match/Homescapes gibi): seviye bitir → ⭐ → köyde bir parçayı onar ----
 let mode = 'level', lvl = store.get('lvl', 1), stars = store.get('stars', 0), done = store.get('done', []), chap = store.get('chap', 0), need = 0, freed = 0;
-const FRIENDS = ['girl', 'boy', 'elf', 'snowkid', 'reindeer', 'santa', 'knight'].map(n => { const im = new Image(); im.src = '../assets/chars/' + n + '_front.webp'; return im; });
+const FRIENDS = ['girl', 'boy', 'elf', 'snowkid', 'reindeer', 'santa', 'knight'].map(n => { const im = new Image(); im.src = '../assets/chars/hd/' + n + '_face.webp'; return im; });
 const SCENES = ['../assets/scenes/story_fest.webp', '../assets/scenes/room_treasure.webp', '../assets/scenes/story3.webp'];
 // her bölümde 10 parça: [üst, sağ, alt, sol] yüzde kırpma (inset)
 const PARTS = [
@@ -281,8 +303,9 @@ function block(x, y, s, col, a) {
 function iceCell(x, y, s, who, hot, t) {
   const g = cx.createLinearGradient(x, y, x + s, y + s); g.addColorStop(0, '#e8f7ff'); g.addColorStop(1, '#7fc4f0');
   cx.fillStyle = g; rr(x + 1, y + 1, s - 2, s - 2, s * 0.18); cx.fill();
-  const im = FRIENDS[who]; if (im.complete && im.naturalWidth) { const k = Math.min((s * 0.86) / im.naturalWidth, (s * 0.86) / im.naturalHeight); const w = im.naturalWidth * k, h = im.naturalHeight * k; cx.globalAlpha = 0.85; cx.drawImage(im, x + (s - w) / 2, y + (s - h) / 2 + s * 0.04, w, h); cx.globalAlpha = 1; }
-  cx.fillStyle = 'rgba(200,235,255,.38)'; rr(x + 1, y + 1, s - 2, s - 2, s * 0.18); cx.fill();
+  // (29 Kas) net yüz portresi hücreyi doldurur (eskiden minicik tüm vücut, bulanıktı)
+  const im = FRIENDS[who]; if (im.complete && im.naturalWidth) { cx.save(); rr(x + 1, y + 1, s - 2, s - 2, s * 0.18); cx.clip(); cx.drawImage(im, x + s * 0.02, y + s * 0.06, s * 0.96, s * 0.96); cx.restore(); }
+  cx.fillStyle = 'rgba(190,230,255,.26)'; rr(x + 1, y + 1, s - 2, s - 2, s * 0.18); cx.fill();
   cx.strokeStyle = hot ? 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(t / 90)) + ')' : 'rgba(255,255,255,.8)'; cx.lineWidth = hot ? 4 : 2; cx.stroke();
   cx.fillStyle = 'rgba(255,255,255,.7)'; cx.beginPath(); cx.moveTo(x + s * 0.18, y + s * 0.62); cx.lineTo(x + s * 0.36, y + s * 0.2); cx.lineTo(x + s * 0.44, y + s * 0.2); cx.lineTo(x + s * 0.26, y + s * 0.62); cx.fill();
 }
@@ -437,12 +460,12 @@ const ZADS = {
 const M = TR ? {
   ad: 'Reklam…', noAd: 'Şu an reklam yok, biraz sonra dene', aim: { h: 'Kırmak istediğin bloğa dokun', b: 'Patlatmak istediğin yere dokun' },
   bn: { h: 'Çekiç', b: 'Bomba', r: 'Yeni parçalar' }, bd: { h: 'Tek bir bloğu kırar. Buzdaki arkadaşı da kurtarır!', b: '3×3 alanı patlatır.', r: 'Elindeki parçaları değiştirir.' },
-  buy: 'ile al', free: '▶ Reklam izle, bedava', close: 'Vazgeç', x2: '▶ Reklam izle, 2 kat al', daily: 'Günlük ödül', day: 'Gün', take: 'Al',
+  buy: 'ile al', free: '▶ Reklam izle, bedava', close: 'Vazgeç', x2: '▶ 2 kat al', daily: 'Günlük ödül', day: 'Gün', take: 'Al',
   streak: 'Her gün gel, ödül büyüsün! 7. gün: 200 🪙 + 🔨', use: 'kullan', save: 'Kurtul:'
 } : {
   ad: 'Ad…', noAd: 'No ad right now, try again soon', aim: { h: 'Tap the block to smash', b: 'Tap where to blast' },
   bn: { h: 'Hammer', b: 'Bomb', r: 'New pieces' }, bd: { h: 'Smashes one block. Frees a frozen friend too!', b: 'Blasts a 3×3 area.', r: 'Swaps the pieces in your hand.' },
-  buy: 'Buy for', free: '▶ Watch an ad, free', close: 'Cancel', x2: '▶ Watch an ad, get 2x', daily: 'Daily reward', day: 'Day', take: 'Claim',
+  buy: 'Buy for', free: '▶ Watch an ad, free', close: 'Cancel', x2: '▶ Get 2x', daily: 'Daily reward', day: 'Day', take: 'Claim',
   streak: 'Come back every day for bigger rewards! Day 7: 200 🪙 + 🔨', use: 'use', save: 'Save yourself:'
 };
 function toast(t) { const d = document.createElement('div'); d.className = 'tgt'; d.style.top = '12%'; d.innerHTML = '<span>' + t + '</span>'; document.body.append(d); setTimeout(() => d.remove(), 2200); }
@@ -462,14 +485,15 @@ const AD = (function () {
   function reward(done, fail) {
     const A = P();
     if (!A) {
-      const m = veil(M.ad); let n = 3; m.querySelector('#adn').textContent = n;
-      const tm = setInterval(() => { n--; m.querySelector('#adn').textContent = n; if (n <= 0) { clearInterval(tm); m.remove(); lastReward = Date.now(); done(); } }, 1000);
+      const m = veil(M.ad); let n = 3; m.querySelector('#adn').textContent = n; adOn = true; hush();
+      const tm = setInterval(() => { n--; m.querySelector('#adn').textContent = n; if (n <= 0) { clearInterval(tm); m.remove(); adOn = false; wake(); lastReward = Date.now(); done(); } }, 1000);
       return;
     }
-    const m = veil('…');
+    const m = veil('…'); adOn = true; hush();
+    const back = () => { adOn = false; setTimeout(wake, 300); };
     init().then(ok => { if (!ok) throw 0; return A.prepareRewardVideoAd({ adId: ZADS.rewarded, isTesting: ZADS.testing }); })
-      .then(() => A.showRewardVideoAd()).then(r => { m.remove(); lastReward = Date.now(); if (r) done(); })
-      .catch(() => { m.remove(); toast(M.noAd); if (fail) fail(); });
+      .then(() => A.showRewardVideoAd()).then(r => { m.remove(); back(); lastReward = Date.now(); if (r) done(); })
+      .catch(() => { m.remove(); back(); toast(M.noAd); if (fail) fail(); });
   }
   // Geçiş reklamı: oyun/bölüm bitip oyuncu bir sonraki ekrana geçerken. Web sitesinde yok (para getirmez, oyuncuyu kaçırır).
   function inter(done, o) {
@@ -477,11 +501,18 @@ const AD = (function () {
     const A = P(), now = Date.now();
     if (!A || store.get('noads', false) || (o && o.record) || (mode === 'level' ? lvl < ZADS.interFrom : ends < 4) ||
         ends % ZADS.interEvery || now - lastInter < ZADS.interGap || now - lastReward < 60000) return done();
-    lastInter = now;
+    lastInter = now; adOn = true; hush();
+    const back = () => { adOn = false; setTimeout(wake, 300); done(); };
     init().then(ok => { if (!ok) throw 0; return A.prepareInterstitial({ adId: ZADS.interstitial, isTesting: ZADS.testing }); })
-      .then(() => A.showInterstitial()).then(() => done(), () => done());
+      .then(() => A.showInterstitial()).then(back, back);
   }
-  return { init, reward, inter };
+  // GDPR: oyuncu reklam izni kararını değiştirebilmeli (Google şartı)
+  function privacy() {
+    const A = P();
+    if (A && A.showConsentForm) return init().then(() => A.requestConsentInfo()).then(() => A.showConsentForm()).catch(() => window.open('https://borakalkan00.github.io/catchzibo/privacy.html', '_blank'));
+    window.open('https://borakalkan00.github.io/catchzibo/privacy.html', '_blank');
+  }
+  return { init, reward, inter, privacy };
 })();
 function showAd(done) { AD.reward(done); }
 
@@ -658,14 +689,21 @@ function levelWin() {
   m.querySelector('#hv').onclick = () => { m.remove(); AD.inter(() => showHome(true)); };
   m.querySelector('#nx').onclick = () => { m.remove(); AD.inter(() => startLevel()); };
 }
-function startLevel() { newGame('level'); goalIntro(); }
+function startLevel() { newGame('level'); goalIntro(); inGameHist(); }
+// (29 Kas) Android geri tuşu: oyunun içindeyken haritaya döner (uygulama birden kapanmasın)
+function inGameHist() { try { if (!history.state || !history.state.zbg) history.pushState({ zbg: 1 }, ''); } catch (e) {} }
+window.addEventListener('popstate', () => {
+  if (document.querySelector('.cine,.ttl')) return;
+  const m = document.querySelector('.modal'); if (m && !m.style.display) m.remove();
+  aim = null; tgt(); gameOn = false; timerOn = false; showHome();
+});
 // ---- HARİTA ----
 function showHome(anim) {
   aim = null; if (typeof tgt === 'function') tgt();
   const old = document.querySelector('.home'); if (old) old.remove();
   const cur = lvl, cw = Math.floor((cur - 1) / PER), sl = store.get('lvst', {});
   const h = document.createElement('div'); h.className = 'home map';
-  let html = '<div class="htop"><div class="chip">⭐ ' + Object.values(sl).reduce((a, b) => a + b, 0) + '</div><div class="chip">🪙 ' + coins + '</div><button class="btn-ic" id="snd2">' + (muted ? '🔇' : '🔊') + '</button></div><div class="path">';
+  let html = '<div class="htop"><div class="chip">⭐ ' + Object.values(sl).reduce((a, b) => a + b, 0) + '</div><div class="chip">🪙 ' + coins + '</div><button class="btn-ic" id="prv" aria-label="privacy">🛡️</button><button class="btn-ic" id="snd2">' + (muted ? '🔇' : '🔊') + '</button></div><div class="path">';
   const from = Math.max(0, cw - 1), to = Math.min(WN - 1, cw + 1);
   for (let w = to; w >= from; w--) {
     const W = world(w), done = Math.max(0, Math.min(PER, cur - 1 - w * PER)), k = done / PER, locked = w > cw;
@@ -682,10 +720,11 @@ function showHome(anim) {
   h.innerHTML = html; document.body.append(h);
   const node = h.querySelector('.node.cur'); if (node) { node.scrollIntoView({ block: 'center' }); node.onclick = () => { audio(); startMusic(); h.remove(); startLevel(); }; }
   h.querySelectorAll('.node.done').forEach(nd => nd.onclick = () => say(L.done));
-  h.querySelector('#cl').onclick = () => { audio(); startMusic(); h.remove(); $('app').style.background = ''; newGame('classic'); };
+  h.querySelector('#cl').onclick = () => { audio(); startMusic(); h.remove(); $('app').style.background = 'linear-gradient(rgba(10,16,48,.55), rgba(10,16,48,.85)), url(../assets/scenes/story_fest.webp) center/cover'; newGame('classic'); inGameHist(); };
   h.querySelector('#st').onclick = () => story();
   const bk2 = h.querySelector('#bk2'); if (bk2) bk2.onclick = () => { location.href = '../'; };
   h.querySelector('#snd2').onclick = () => { $('snd').click(); showHome(); };
+  h.querySelector('#prv').onclick = () => AD.privacy();
   setTimeout(daily, 500);
 }
 // (28 Kas) AÇILIŞ SİNEMASI (~11 sn): neşeli köy → Zibo fırlar → buz dalgası → arkadaşlar buzda → Zibo altınla kaçar → buz çatlar, oyun başlar
@@ -693,7 +732,7 @@ function cinema(then) {
   audio(); startMusic();
   const d = document.createElement('div'); d.className = 'cine';
   d.innerHTML = '<img class="bg" src="../assets/scenes/story_fest.webp" alt=""><div class="wave"></div>' +
-    ['girl', 'boy', 'elf', 'snowkid'].map((n, i) => '<img class="kid" data-i="' + i + '" src="../assets/chars/' + n + '_front.webp" style="left:' + (4 + i * 24) + 'vw" alt="">').join('') +
+    ['girl', 'boy', 'elf', 'snowkid'].map((n, i) => '<img class="kid" data-i="' + i + '" src="../assets/chars/hd/' + n + '_full.webp" style="left:' + (3 + i * 24) + 'vw" alt="">').join('') +
     '<img class="zb" src="../assets/zibo/png/evil.webp" alt=""><div class="flash"></div><div class="tt"></div><button class="skip">' + L.skip + '</button>';
   document.body.append(d);
   const q = c => d.querySelector(c), T = [], at = (ms, f) => T.push(setTimeout(f, ms));
@@ -702,21 +741,6 @@ function cinema(then) {
   let ended = false;
   const end = () => { if (ended) return; ended = true; if (music) music.g.gain.value = 0.32; T.forEach(clearTimeout); d.style.transition = 'opacity .5s'; d.style.opacity = 0; setTimeout(() => d.remove(), 500); store.set('story', 1); if (then) then(); else showHome(); };
   q('.skip').onclick = e => { e.stopPropagation(); end(); };
-  // (28 Kas) Bora'nın videosu varsa açılışın ilk 5 sn'si video: dans → Zibo fırlar → buz patlaması; sonra donmuş köy + kaçış + başlık
-  const vid = document.createElement('video'); vid.src = '../assets/video/intro.mp4'; vid.playsInline = true; vid.muted = muted; vid.preload = 'auto'; vid.setAttribute('playsinline', '');
-  let usedVideo = false;
-  const afterVideo = () => {
-    vid.remove(); q('.bg').classList.add('frz', 'go'); q('.flash').classList.add('on'); sfx('over', 1.4, 0.9); shake();
-    d.querySelectorAll('.kid').forEach((k, i) => { k.classList.add('on', 'ice'); setTimeout(() => { const r = k.getBoundingClientRect(); const c = document.createElement('div'); c.className = 'cube'; c.style.cssText = 'left:' + (r.left - 6) + 'px;top:' + (r.top - 6) + 'px;width:' + (r.width + 12) + 'px;height:' + (r.height + 12) + 'px'; d.append(c); requestAnimationFrame(() => c.classList.add('on')); sfx('place', 1.6, 0.6); }, 150 + i * 180); });
-    tt(2);
-    at(1600, () => { tt(3); const z = q('.zb'); z.src = '../assets/zibo/png/run_loot.webp'; z.style.opacity = 1; requestAnimationFrame(() => z.classList.add('run')); sfx('pick', 0.7, 0.6); });
-    at(3800, () => { shake(); q('.flash').classList.remove('on'); void q('.flash').offsetWidth; q('.flash').classList.add('on'); sfx('big', 1, 0.9); tt(4); });
-    at(6400, end);
-  };
-  vid.addEventListener('ended', afterVideo, { once: true });
-  vid.addEventListener('error', () => { if (usedVideo) afterVideo(); }, { once: true });
-  const p0 = vid.play();
-  if (p0 && p0.then) { usedVideo = true; d.insertBefore(vid, q('.flash')); if (music) music.g.gain.value = 0.12; p0.catch(() => { vid.muted = true; vid.play().catch(() => { usedVideo = false; vid.remove(); runAnim(); }); }); return; }
   runAnim();
   function runAnim() {
   requestAnimationFrame(() => q('.bg').classList.add('go'));
@@ -732,6 +756,15 @@ function cinema(then) {
   }
 }
 function story(then) { return cinema(then); }
+// (29 Kas) Açılış ekranı: logo + Zibo + Oyna. İlk girişte kısa hikâye, sonra harita. (Eski yapay zekâ videosu kaldırıldı.)
+function title() {
+  const d = document.createElement('div'); d.className = 'ttl';
+  d.innerHTML = '<img class="tbg" src="../assets/scenes/story_fest.webp" alt=""><div class="tlogo"><div class="z">ZIBO</div><div class="bl">' +
+    'BLOCKS'.split('').map((c, i) => '<span style="--c:' + COLORS[(i + 4) % 7][0] + ';--d:' + COLORS[(i + 4) % 7][1] + ';--i:' + i + '">' + c + '</span>').join('') +
+    '</div></div><img class="tz" src="../assets/zibo/png/smug.webp" alt=""><button class="b g tplay">' + L.play + '</button><small class="tv">v1.0</small>';
+  document.body.append(d);
+  d.querySelector('.tplay').onclick = () => { audio(); startMusic(); sfx('pick'); d.classList.add('out'); setTimeout(() => d.remove(), 460); if (!store.get('story', 0)) cinema(); else showHome(); };
+}
 function storyOld(then) {
   const imgs = ['../assets/scenes/story3.webp', '../assets/scenes/story2.webp', '../assets/scenes/story_fest.webp']; let i = 0;
   const d = document.createElement('div'); d.className = 'story'; document.body.append(d);
@@ -743,7 +776,7 @@ const sn = $('snow'), sx = sn.getContext('2d'); let flakes = [];
 function snowLoop() { const w = sn.width = innerWidth, h = sn.height = innerHeight; if (!flakes.length) flakes = Array.from({ length: 60 }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.5, v: 0.3 + Math.random() * 0.8 })); sx.fillStyle = 'rgba(255,255,255,.7)'; flakes.forEach(f => { f.y += f.v; f.x += Math.sin(f.y / 40) * 0.3; if (f.y > h) { f.y = -5; f.x = Math.random() * w; } sx.beginPath(); sx.arc(f.x, f.y, f.r, 0, 7); sx.fill(); }); requestAnimationFrame(snowLoop); }
 window.addEventListener('resize', layout);
 window.ZB = { get geo() { return [BX, BY, CS]; }, get bst() { return bst; }, get coins() { return coins; }, setCoins(n) { coins = n; store.set('coins', n); upd(); }, gameOver: () => gameOver(), levelWin: () => levelWin(), showHome, newGame, startLevel, levelDef, get LD() { return LD; }, get goalHave() { return goalHave; }, setLvl(n) { lvl = n; store.set('lvl', n); }, get freed() { return freed; }, get need() { return need; }, get board() { return board; }, get tray() { return tray; }, place, calc, fits, canPlace, get score() { return score; } };
-setTimeout(() => { layout(); LD = levelDef(lvl); newGame('classic'); requestAnimationFrame(loop); snowLoop(); setTimeout(() => AD.init(), 3000); if (!store.get('story', 0)) story(); else showHome(); }, 30);
+setTimeout(() => { layout(); LD = levelDef(lvl); newGame('classic'); requestAnimationFrame(loop); snowLoop(); setTimeout(() => AD.init(), 3000); showHome(); title(); }, 30);
 </script>
 </body>
 </html>
