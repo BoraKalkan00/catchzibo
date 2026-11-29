@@ -115,6 +115,17 @@ canvas#c { position: relative; z-index: 2; touch-action: none; }
 .node.boss.done { background: linear-gradient(#ffe066, #e0a000); }
 .node.lock { opacity: .85; }
 .goal.hurry { background: #c8242e; animation: pulse .6s ease-in-out infinite; }
+.bst { position: absolute; z-index: 4; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 34px); display: flex; gap: 10px; }
+.bst button { position: relative; width: 58px; height: 58px; border-radius: 50%; border: 3px solid rgba(255,255,255,.75); background: linear-gradient(#5a6ad6, #2c3590); font-size: 27px; color: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.35); padding: 0; }
+.bst button.on { background: linear-gradient(#ffe066, #e0a000); animation: pulse .8s ease-in-out infinite; }
+.bst button i { position: absolute; right: -6px; bottom: -6px; min-width: 24px; height: 24px; border-radius: 12px; background: #2fa045; border: 2px solid #fff; font-size: 13px; line-height: 20px; font-style: normal; font-weight: 800; padding: 0 4px; box-sizing: border-box; }
+.bst button i.ad { background: #e0457a; } .bst button i.pr { background: #c88a00; }
+.days { display: flex; gap: 5px; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
+.days div { width: 54px; padding: 5px 0; border-radius: 12px; background: #e9dcc5; color: #6a4a2a; font-size: 12px; text-align: center; }
+.days div b { display: block; font-size: 15px; }
+.days div.got { background: #b8e6b0; } .days div.now { background: linear-gradient(#ffe066, #e0a000); color: #3a2a00; transform: scale(1.08); }
+.tgt { position: fixed; z-index: 30; left: 0; right: 0; top: 46%; text-align: center; pointer-events: none; }
+.tgt span { background: rgba(0,0,0,.78); color: #fff; padding: 8px 16px; border-radius: 99px; font-size: 16px; }
 </style>
 </head>
 <body>
@@ -131,6 +142,7 @@ canvas#c { position: relative; z-index: 2; touch-action: none; }
   <div class="say" id="say"></div>
   <canvas id="c"></canvas>
   <div class="hint" id="hint"></div>
+  <div class="bst" id="bst"></div>
 </div>
 <script>
 'use strict';
@@ -216,7 +228,7 @@ function layout() {
 function newGame(m) {
   mode = m || mode;
   board = Array.from({ length: N }, () => Array(N).fill(null)); score = 0; combo = 0; sinceClear = 0; revived = false; moves = 0; gameOn = true; freed = 0;
-  fx = []; flashes = [];
+  fx = []; flashes = []; aim = null; if (typeof tgt === 'function') tgt();
   if (mode === 'level') setupLevel();
   deal(); upd(); say(L.z[0]);
 }
@@ -333,7 +345,7 @@ function pt(e) { const r = cv.getBoundingClientRect(); const s = e.touches ? e.t
 const LIFT = () => CS * 1.9;   // parça parmağın üstünde dursun (parmak kapatmasın)
 function down(e) {
   audio(); startMusic(); if (!gameOn) return;
-  const q = pt(e); if (q.y < TY - 10) return;
+  const q = pt(e); if (aim) { hitB(q); e.preventDefault(); return; } if (q.y < TY - 10) return;
   const i = Math.min(2, Math.max(0, Math.floor(q.x / (W / 3)))); const p = tray[i]; if (!p || p.used) return;
   const tp = trayPos(i, p);
   drag = { i, x: q.x - (tp.w * CS) / 2, y: q.y - LIFT() - tp.h * CS / 2, ox: (tp.w * CS) / 2, oy: LIFT() + tp.h * CS / 2 };
@@ -382,23 +394,26 @@ function freeFriend(x, y, who) {
 }
 function addScore(n) { score += n; const el = $('sc'); el.textContent = score; el.classList.add('bump'); setTimeout(() => el.classList.remove('bump'), 140); upd(); }
 function upd() {
-  const gl = $('goal'); gl.style.display = mode === 'level' ? 'flex' : 'none'; if (mode === 'level') { gl.innerHTML = goalHtml(); gl.classList.toggle('hurry', !!(LD && LD.time && tLeft <= 10)); } $('best').textContent = Math.max(best, score); $('coins').textContent = coins; $('sc').textContent = score; $('lv').textContent = score > best && best > 0 ? '🏆 ' + L.newBest : ''; }
+  const gl = $('goal'); gl.style.display = mode === 'level' ? 'flex' : 'none'; if (mode === 'level') { gl.innerHTML = goalHtml(); gl.classList.toggle('hurry', !!(LD && LD.time && tLeft <= 10)); } $('best').textContent = Math.max(best, score); $('coins').textContent = coins; $('sc').textContent = score; $('lv').textContent = score > best && best > 0 ? '🏆 ' + L.newBest : ''; drawBst(); }
 function floatText(t, y) { document.querySelectorAll('.float').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'float'; d.textContent = t; d.style.top = (cv.getBoundingClientRect().top + y) + 'px'; document.getElementById('app').append(d); setTimeout(() => d.remove(), 1100); }
 let sayT = 0;
 function say(t) { const s = $('say'); s.textContent = t; s.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => s.classList.remove('on'), 2200); }
 function zibo(face, t) { const z = $('zibo'); z.src = '../assets/zibo/png/' + face + '.webp'; z.classList.remove('hop'); void z.offsetWidth; z.classList.add('hop'); if (t && Math.random() < 0.6) say(t); clearTimeout(zibo.t); zibo.t = setTimeout(() => { z.src = '../assets/zibo/png/smug.webp'; }, 1600); }
 // ---- bitiş ----
 function gameOver() {
-  if (!gameOn) return; gameOn = false; sfx('over', 1, 0.7); zibo('laugh', L.z[0]); buzz([40, 40, 80]);
+  if (!gameOn) return; gameOn = false; aim = null; tgt(); drawBst(); sfx('over', 1, 0.7); zibo('laugh', L.z[0]); buzz([40, 40, 80]);
   const rec = mode === 'classic' && score > best; if (rec) { best = score; store.set('best', best); }
   const m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = '<div class="card"><img src="../assets/zibo/png/' + (rec ? 'cry' : 'laugh') + '.webp" alt=""><h2>' + (rec ? L.newBest : L.over) + '</h2><div class="big">' + score + '</div><p>' + L.best + ': ' + best + '</p>' +
-    (revived ? '' : '<button class="b g" id="rv">' + L.revive + '</button>') + '<button class="b" id="ag">' + L.again + '</button><button class="b s" id="sh">' + L.share + '</button><button class="b s" id="bk">' + L.back + '</button></div>';
+    (revived ? '' : '<button class="b g" id="rv">' + L.revive + '</button>') + (bst.b || bst.r ? '<p style="margin:8px 0 2px;font-size:15px">' + M.save + '</p><div style="display:flex;gap:8px;justify-content:center">' + (bst.b ? '<button class="b" style="width:auto;padding:8px 16px" id="ub">💣 ' + bst.b + '</button>' : '') + (bst.r ? '<button class="b" style="width:auto;padding:8px 16px" id="ur">🔄 ' + bst.r + '</button>' : '') + '</div>' : '') + '<button class="b" id="ag">' + L.again + '</button><button class="b s" id="sh">' + L.share + '</button><button class="b s" id="bk">' + L.back + '</button></div>';
   document.body.append(m);
   const rv = m.querySelector('#rv');
   if (rv) rv.onclick = () => showAd(() => { m.remove(); revive(); });
-  m.querySelector('#ag').onclick = () => { m.remove(); if (mode === 'level') startLevel(); else newGame(); };
-  m.querySelector('#bk').onclick = () => { m.remove(); if (mode === 'level') showHome(); else showHome(); };
+  const ub = m.querySelector('#ub'), ur = m.querySelector('#ur');
+  if (ub) ub.onclick = () => { m.remove(); gameOn = true; aim = 'b'; tgt(M.aim.b); drawBst(); };
+  if (ur) ur.onclick = () => { m.remove(); gameOn = true; useB('r'); };
+  m.querySelector('#ag').onclick = () => { m.remove(); AD.inter(() => { if (mode === 'level') startLevel(); else newGame(); }, { record: rec }); };
+  m.querySelector('#bk').onclick = () => { m.remove(); AD.inter(() => showHome(), { record: rec }); };
   m.querySelector('#sh').onclick = () => { const txt = (TR ? 'Zibo Blocks\'ta ' + score + ' puan yaptım! Geçebilir misin? ' : 'I scored ' + score + ' in Zibo Blocks! Can you beat me? ') + location.href; if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else try { navigator.clipboard.writeText(txt); } catch (e) {} };
   upd();
 }
@@ -408,12 +423,135 @@ function revive() {
   for (let y = 2; y < 6; y++) for (let x = 2; x < 6; x++) { const v = board[y][x]; if (v) burst(BX + x * CS + CS / 2, BY + y * CS + CS / 2, v.col, 3); board[y][x] = null; }
   shake = 0.6; deal(); sfx('win'); if (mode === 'level' && LD) { if (LD.time) { tLeft += 20; timerOn = true; } if (LD.moves) movesLeft += 5; } upd();
 }
-// Reklam: uygulamada AdMob ödüllü reklam (CZ_ADS), web'de 3 sn'lik örnek ekran
-function showAd(done) {
-  if (window.parent && window.parent.CZ && window.parent.CZ.ads && window.parent.CZ.ads.rewarded) return window.parent.CZ.ads.rewarded(ok => ok && done());
-  const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = '<div class="card"><p>Reklam…</p><div class="big" id="adn">3</div></div>'; document.body.append(m);
-  let n = 3; const tm = setInterval(() => { n--; const e = m.querySelector('#adn'); if (e) e.textContent = n; if (n <= 0) { clearInterval(tm); m.remove(); done(); } }, 1000);
+// ===== (29 Kas) PARA: gerçek AdMob reklamı (uygulamada), güçlendiriciler (jeton harcama yeri), günlük ödül =====
+// AdMob hesabı açılınca yalnız ZADS'teki kimlikler değişir ve testing:false olur. Workflow appId'yi buradan okur.
+const ZADS = {
+  testing: true,
+  appId: 'ca-app-pub-3940256099942544~3347511713',          // test
+  rewarded: 'ca-app-pub-3940256099942544/5224354917',       // test ödüllü
+  interstitial: 'ca-app-pub-3940256099942544/1033173712',   // test geçiş
+  interFrom: 6,      // ilk 5 bölüm reklamsız (yeni oyuncu kaçmasın)
+  interEvery: 2,     // her 2 oyun sonunda bir geçiş reklamı
+  interGap: 120000   // iki geçiş reklamı arası en az 2 dk
+};
+const M = TR ? {
+  ad: 'Reklam…', noAd: 'Şu an reklam yok, biraz sonra dene', aim: { h: 'Kırmak istediğin bloğa dokun', b: 'Patlatmak istediğin yere dokun' },
+  bn: { h: 'Çekiç', b: 'Bomba', r: 'Yeni parçalar' }, bd: { h: 'Tek bir bloğu kırar. Buzdaki arkadaşı da kurtarır!', b: '3×3 alanı patlatır.', r: 'Elindeki parçaları değiştirir.' },
+  buy: 'ile al', free: '▶ Reklam izle, bedava', close: 'Vazgeç', x2: '▶ Reklam izle, 2 kat al', daily: 'Günlük ödül', day: 'Gün', take: 'Al',
+  streak: 'Her gün gel, ödül büyüsün! 7. gün: 200 🪙 + 🔨', use: 'kullan', save: 'Kurtul:'
+} : {
+  ad: 'Ad…', noAd: 'No ad right now, try again soon', aim: { h: 'Tap the block to smash', b: 'Tap where to blast' },
+  bn: { h: 'Hammer', b: 'Bomb', r: 'New pieces' }, bd: { h: 'Smashes one block. Frees a frozen friend too!', b: 'Blasts a 3×3 area.', r: 'Swaps the pieces in your hand.' },
+  buy: 'Buy for', free: '▶ Watch an ad, free', close: 'Cancel', x2: '▶ Watch an ad, get 2x', daily: 'Daily reward', day: 'Day', take: 'Claim',
+  streak: 'Come back every day for bigger rewards! Day 7: 200 🪙 + 🔨', use: 'use', save: 'Save yourself:'
+};
+function toast(t) { const d = document.createElement('div'); d.className = 'tgt'; d.style.top = '12%'; d.innerHTML = '<span>' + t + '</span>'; document.body.append(d); setTimeout(() => d.remove(), 2200); }
+const AD = (function () {
+  const P = () => { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.AdMob; };
+  let ready = null, lastInter = 0, lastReward = 0, ends = store.get('ends', 0);
+  function init() {
+    const A = P(); if (!A) return Promise.resolve(false);
+    // 13+ kitle; AB/İngiltere'de Google'ın izin formu (UMP) önce sorulur. Reklam içeriği en fazla PG.
+    if (!ready) ready = A.initialize({ initializeForTesting: ZADS.testing, tagForChildDirectedTreatment: false, tagForUnderAgeOfConsent: false, maxAdContentRating: 'ParentalGuidance' })
+      .then(() => A.requestConsentInfo ? A.requestConsentInfo().then(i => (i && i.status === 'REQUIRED' && i.isConsentFormAvailable) ? A.showConsentForm() : 0).catch(() => 0) : 0)
+      .then(() => true).catch(() => false);
+    return ready;
+  }
+  function veil(t) { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = '<div class="card"><p>' + t + '</p><div class="big" id="adn"></div></div>'; document.body.append(m); return m; }
+  // Ödüllü reklam: sonuna kadar izlenirse done(). Tarayıcıda 3 sn'lik örnek ekran.
+  function reward(done, fail) {
+    const A = P();
+    if (!A) {
+      const m = veil(M.ad); let n = 3; m.querySelector('#adn').textContent = n;
+      const tm = setInterval(() => { n--; m.querySelector('#adn').textContent = n; if (n <= 0) { clearInterval(tm); m.remove(); lastReward = Date.now(); done(); } }, 1000);
+      return;
+    }
+    const m = veil('…');
+    init().then(ok => { if (!ok) throw 0; return A.prepareRewardVideoAd({ adId: ZADS.rewarded, isTesting: ZADS.testing }); })
+      .then(() => A.showRewardVideoAd()).then(r => { m.remove(); lastReward = Date.now(); if (r) done(); })
+      .catch(() => { m.remove(); toast(M.noAd); if (fail) fail(); });
+  }
+  // Geçiş reklamı: oyun/bölüm bitip oyuncu bir sonraki ekrana geçerken. Web sitesinde yok (para getirmez, oyuncuyu kaçırır).
+  function inter(done, o) {
+    ends++; store.set('ends', ends);
+    const A = P(), now = Date.now();
+    if (!A || store.get('noads', false) || (o && o.record) || (mode === 'level' ? lvl < ZADS.interFrom : ends < 4) ||
+        ends % ZADS.interEvery || now - lastInter < ZADS.interGap || now - lastReward < 60000) return done();
+    lastInter = now;
+    init().then(ok => { if (!ok) throw 0; return A.prepareInterstitial({ adId: ZADS.interstitial, isTesting: ZADS.testing }); })
+      .then(() => A.showInterstitial()).then(() => done(), () => done());
+  }
+  return { init, reward, inter };
+})();
+function showAd(done) { AD.reward(done); }
+
+// ---- güçlendiriciler: 🔨 çekiç (1 blok), 💣 bomba (3×3), 🔄 yeni parçalar. Jetonla ya da reklamla. ----
+const BST = { h: { ic: '🔨', price: 60 }, b: { ic: '💣', price: 120 }, r: { ic: '🔄', price: 40 } };
+let bst = store.get('bst', { h: 1, b: 1, r: 1 }), aim = null;
+function saveB() { store.set('bst', bst); store.set('coins', coins); }
+function drawBst() {
+  const el = $('bst'); if (!el) return;
+  el.innerHTML = Object.entries(BST).map(([k, B]) => '<button data-k="' + k + '" class="' + (aim === k ? 'on' : '') + '" aria-label="' + M.bn[k] + '">' + B.ic +
+    (bst[k] ? '<i>' + bst[k] + '</i>' : coins >= B.price ? '<i class="pr">🪙</i>' : '<i class="ad">▶</i>') + '</button>').join('');
 }
+$('bst').onclick = e => { const b = e.target.closest('button'); if (b && gameOn) useB(b.dataset.k); };
+function tgt(t) { document.querySelectorAll('.tgt.aim').forEach(x => x.remove()); if (!t) return; const d = document.createElement('div'); d.className = 'tgt aim'; d.innerHTML = '<span>' + t + '</span>'; document.body.append(d); }
+function useB(k) {
+  audio(); sfx('pick', 1.2, 0.4);
+  if (aim === k) { aim = null; tgt(); drawBst(); return; }
+  if (!bst[k]) return buyB(k);
+  if (k === 'r') {
+    bst.r--; saveB(); aim = null; tgt(); deal(); shake = 0.3; sfx('combo', 1.1, 0.6); drawBst();
+    if (!tray.some(q => !q.used && canPlace(q.sh))) setTimeout(gameOver, 450);
+    return;
+  }
+  aim = k; tgt(M.aim[k]); drawBst();
+}
+function buyB(k, after) {
+  const B = BST[k], m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = '<div class="card"><div style="font-size:64px;line-height:1.1">' + B.ic + '</div><h2>' + M.bn[k] + '</h2><p style="font-size:18px">' + M.bd[k] + '</p>' +
+    '<button class="b" id="bc"' + (coins < B.price ? ' disabled style="opacity:.45"' : '') + '>' + (TR ? '🪙 ' + B.price + ' ' + M.buy : M.buy + ' 🪙 ' + B.price) + '</button>' +
+    '<button class="b g" id="ba">' + M.free + '</button><button class="b s" id="bx">' + M.close + '</button></div>';
+  document.body.append(m);
+  const got = () => { bst[k]++; saveB(); m.remove(); upd(); (after || useB)(k); };
+  m.querySelector('#bc').onclick = () => { if (coins < B.price) return; coins -= B.price; got(); };
+  m.querySelector('#ba').onclick = () => { m.style.display = 'none'; AD.reward(got, () => { m.style.display = ''; }); };
+  m.querySelector('#bx').onclick = () => m.remove();
+}
+// tahtaya dokunulunca (çekiç/bomba nişanı açıkken)
+function hitB(q) {
+  const x = Math.floor((q.x - BX) / CS), y = Math.floor((q.y - BY) / CS);
+  if (x < 0 || y < 0 || x >= N || y >= N) { aim = null; tgt(); drawBst(); return; }
+  const cells = [];
+  if (aim === 'h') { if (!board[y][x]) { sfx('bad', 1, 0.3); return; } cells.push([x, y]); }
+  else for (let j = y - 1; j <= y + 1; j++) for (let i = x - 1; i <= x + 1; i++) if (i >= 0 && j >= 0 && i < N && j < N && board[j][i]) cells.push([i, j]);
+  if (!cells.length) { sfx('bad', 1, 0.3); return; }
+  bst[aim]--; saveB();
+  let gotNow = 0;
+  cells.forEach(([i, j]) => { const v = board[j][i]; if (v.ice) { gotNow++; freeFriend(i, j, v.who); } else if (v.gift) { gotNow++; burst(BX + i * CS + CS / 2, BY + j * CS + CS / 2, 2, 14); } else burst(BX + i * CS + CS / 2, BY + j * CS + CS / 2, v.col, 8); board[j][i] = null; });
+  if (gotNow) { freed += gotNow; goalHave += gotNow; sfx('win', 1.2, 0.5); }
+  shake = aim === 'b' ? 0.9 : 0.45; sfx(aim === 'b' ? 'big' : 'clear', 1, 0.8); buzz(aim === 'b' ? [30, 30, 60] : 25); zibo('mad', null);
+  aim = null; tgt(); upd();
+  if (goalCheck()) return;
+  if (!tray.some(q => !q.used && canPlace(q.sh))) setTimeout(gameOver, 450);
+}
+
+// ---- günlük ödül: 7 günlük seri, her gün büyür; reklamla 2 kat ----
+function daily() {
+  const today = new Date().toDateString(), D = store.get('daily', { last: '', day: 0 });
+  if (D.last === today || lvl < 2 || document.querySelector('.modal')) return;
+  const day = D.last === new Date(Date.now() - 864e5).toDateString() ? (D.day % 7) + 1 : 1;
+  const R = [20, 30, 40, 60, 80, 100, 200], r = R[day - 1];
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = '<div class="card"><h2>🎁 ' + M.daily + '</h2><div class="days">' + R.map((v, i) => '<div class="' + (i + 1 < day ? 'got' : i + 1 === day ? 'now' : '') + '">' + M.day + ' ' + (i + 1) + '<b>' + (i + 1 < day ? '✔' : v) + '</b>' + (i === 6 ? '+🔨' : '🪙') + '</div>').join('') + '</div>' +
+    '<p style="font-size:15px">' + M.streak + '</p><button class="b g" id="d2">' + M.x2 + ' (' + r * 2 + ' 🪙)</button><button class="b" id="d1">' + M.take + ' (' + r + ' 🪙)</button></div>';
+  document.body.append(m);
+  let done = false;
+  const claim = x => { if (done) return; done = true; coins += r * x; if (day === 7) bst.h++; saveB(); store.set('daily', { last: today, day }); m.remove(); sfx('win'); showHome(); };
+  m.querySelector('#d1').onclick = () => claim(1);
+  m.querySelector('#d2').onclick = () => { m.style.display = 'none'; AD.reward(() => claim(2), () => { m.style.display = ''; }); };
+}
+
 // ===== (28 Kas) YOL HARİTASI (Duolingo/Candy Crush gibi): 50 dünya × 20 seviye = 1000 seviye (~1 ay, günde 2 saat), sonra sonsuz =====
 // Hikâye: en dipten başlıyorsun (Zibo her şeyi çalmış, boş bir tavan arası). Her dünya bir yer: ev → köy → yol → Zibo'nun konağı.
 // Her dünyada ilerledikçe o dünyanın arka planı buzdan çözülüp renklenir. 20. seviye: ZİBO SAVAŞI.
@@ -502,6 +640,7 @@ function goalIntro() {
   m.querySelector('#go').onclick = () => { m.remove(); if (LD.time) timerOn = true; sfx('pick'); };
 }
 function levelWin() {
+  aim = null; tgt(); drawBst();
   sfx('big', 1, 0.8); buzz([30, 30, 30, 30, 120]); zibo('cry', L.z[3]);
   const st = revived ? 1 : LD.type === 'score' ? (movesLeft >= 5 ? 3 : movesLeft >= 2 ? 2 : 1) : (combo >= 2 || score > goalN * 40 ? 3 : 2);
   const sl = store.get('lvst', {}); sl[lvl] = Math.max(sl[lvl] || 0, st); store.set('lvst', sl);
@@ -512,14 +651,17 @@ function levelWin() {
   const m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = '<div class="card"><h2>' + (wasBoss ? L.bossWin : L.win) + '</h2><div style="font-size:44px;margin:6px 0">' + '⭐'.repeat(st) + '<span style="opacity:.25">' + '⭐'.repeat(3 - st) + '</span></div><p>+' + gain + ' 🪙' + (isChest ? ' · ' + L.chest : '') + '</p>' +
     (wasBoss ? '<p style="font-size:18px">🎉 ' + L.newWorld + ': <b>' + world(Math.floor((lvl - 1) / PER)).name + '</b></p>' : '') +
-    '<button class="b" id="nx">' + L.next + ' ›</button><button class="b s" id="hv">' + L.map + '</button></div>';
+    '<button class="b g" id="x2">' + M.x2 + ' (+' + gain + ' 🪙)</button><button class="b" id="nx">' + L.next + ' ›</button><button class="b s" id="hv">' + L.map + '</button></div>';
   document.body.append(m);
-  m.querySelector('#hv').onclick = () => { m.remove(); showHome(true); };
-  m.querySelector('#nx').onclick = () => { m.remove(); startLevel(); };
+  const x2 = m.querySelector('#x2');
+  x2.onclick = () => AD.reward(() => { coins += gain; store.set('coins', coins); x2.remove(); const gp = m.querySelector('p'); if (gp) gp.textContent = '+' + gain * 2 + ' 🪙' + (isChest ? ' · ' + L.chest : ''); sfx('win'); });
+  m.querySelector('#hv').onclick = () => { m.remove(); AD.inter(() => showHome(true)); };
+  m.querySelector('#nx').onclick = () => { m.remove(); AD.inter(() => startLevel()); };
 }
 function startLevel() { newGame('level'); goalIntro(); }
 // ---- HARİTA ----
 function showHome(anim) {
+  aim = null; if (typeof tgt === 'function') tgt();
   const old = document.querySelector('.home'); if (old) old.remove();
   const cur = lvl, cw = Math.floor((cur - 1) / PER), sl = store.get('lvst', {});
   const h = document.createElement('div'); h.className = 'home map';
@@ -544,6 +686,7 @@ function showHome(anim) {
   h.querySelector('#st').onclick = () => story();
   const bk2 = h.querySelector('#bk2'); if (bk2) bk2.onclick = () => { location.href = '../'; };
   h.querySelector('#snd2').onclick = () => { $('snd').click(); showHome(); };
+  setTimeout(daily, 500);
 }
 // (28 Kas) AÇILIŞ SİNEMASI (~11 sn): neşeli köy → Zibo fırlar → buz dalgası → arkadaşlar buzda → Zibo altınla kaçar → buz çatlar, oyun başlar
 function cinema(then) {
@@ -599,8 +742,8 @@ function storyOld(then) {
 const sn = $('snow'), sx = sn.getContext('2d'); let flakes = [];
 function snowLoop() { const w = sn.width = innerWidth, h = sn.height = innerHeight; if (!flakes.length) flakes = Array.from({ length: 60 }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.5, v: 0.3 + Math.random() * 0.8 })); sx.fillStyle = 'rgba(255,255,255,.7)'; flakes.forEach(f => { f.y += f.v; f.x += Math.sin(f.y / 40) * 0.3; if (f.y > h) { f.y = -5; f.x = Math.random() * w; } sx.beginPath(); sx.arc(f.x, f.y, f.r, 0, 7); sx.fill(); }); requestAnimationFrame(snowLoop); }
 window.addEventListener('resize', layout);
-window.ZB = { showHome, newGame, startLevel, levelDef, get LD() { return LD; }, get goalHave() { return goalHave; }, setLvl(n) { lvl = n; store.set('lvl', n); }, get freed() { return freed; }, get need() { return need; }, get board() { return board; }, get tray() { return tray; }, place, calc, fits, canPlace, get score() { return score; } };
-setTimeout(() => { layout(); LD = levelDef(lvl); newGame('classic'); requestAnimationFrame(loop); snowLoop(); if (!store.get('story', 0)) story(); else showHome(); }, 30);
+window.ZB = { get geo() { return [BX, BY, CS]; }, get bst() { return bst; }, get coins() { return coins; }, setCoins(n) { coins = n; store.set('coins', n); upd(); }, gameOver: () => gameOver(), levelWin: () => levelWin(), showHome, newGame, startLevel, levelDef, get LD() { return LD; }, get goalHave() { return goalHave; }, setLvl(n) { lvl = n; store.set('lvl', n); }, get freed() { return freed; }, get need() { return need; }, get board() { return board; }, get tray() { return tray; }, place, calc, fits, canPlace, get score() { return score; } };
+setTimeout(() => { layout(); LD = levelDef(lvl); newGame('classic'); requestAnimationFrame(loop); snowLoop(); setTimeout(() => AD.init(), 3000); if (!store.get('story', 0)) story(); else showHome(); }, 30);
 </script>
 </body>
 </html>
