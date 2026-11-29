@@ -225,10 +225,36 @@ function canPlace(sh) { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) 
 function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
 function deal() {
   // adil dağıtım: en az bir parça yerleşebilsin; başta kolay parçalar
-  for (let t = 0; t < 30; t++) {
+  // bölümlerde ve sonsuz modun başında: üç parçanın üçü de sığabilsin (Block Blast gibi cömert)
+  const kind = (mode === 'level' || moves < 15) ? 1 : 0;
+  let fb = null;
+  for (let t = 0; t < 40; t++) {
     tray = [0, 1, 2].map(() => { const pool = moves < 6 ? SHAPES.filter(s => s.length <= 4) : SHAPES; return { sh: rnd(pool), col: Math.floor(Math.random() * COLORS.length), used: false }; });
-    if (tray.some(p => canPlace(p.sh))) break;
+    if (!tray.some(p => canPlace(p.sh))) continue;
+    if (!fb) fb = tray;
+    if (!kind || allFit(tray.map(p => p.sh))) return;
   }
+  if (fb) tray = fb;
+}
+// üç parça bir sırayla tahtaya sığıyor mu (her sıra için ilk uygun yer + satır temizleme)
+function allFit(shs) {
+  const P = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  return P.some(o => {
+    const b = board.map(r => r.slice());
+    return o.every(i => {
+      const sh = shs[i];
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        if (sh.every(([a, c]) => { const X = x + a, Y = y + c; return X < N && Y < N && !b[Y][X]; })) {
+          sh.forEach(([a, c]) => b[y + c][x + a] = 1);
+          const fr = [], fc = [];
+          for (let k = 0; k < N; k++) { if (b[k].every(v => v)) fr.push(k); if (b.every(r => r[k])) fc.push(k); }
+          fr.forEach(k => b[k].fill(0)); fc.forEach(k => b.forEach(r => r[k] = 0));
+          return true;
+        }
+      }
+      return false;
+    });
+  });
 }
 // ---- çizim ----
 let fx = [], flashes = [], shake = 0, drag = null;
@@ -440,8 +466,11 @@ setInterval(() => {
 }, 1000);
 function ziboDrop() {
   const empty = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!board[y][x]) empty.push([x, y]);
-  if (!empty.length) return;
-  const [x, y] = rnd(empty); board[y][x] = { col: Math.floor(Math.random() * COLORS.length), junk: true };
+  // adil: Zibo'nun bloğu oyuncunun elindeki son hamleyi asla kapatmasın
+  const left = tray.filter(q => !q.used);
+  const ok = empty.filter(([x, y]) => { board[y][x] = 1; const r = !left.length || left.some(q => canPlace(q.sh)); board[y][x] = null; return r; });
+  if (!ok.length) return;
+  const [x, y] = rnd(ok); board[y][x] = { col: Math.floor(Math.random() * COLORS.length), junk: true };
   burst(BX + x * CS + CS / 2, BY + y * CS + CS / 2, 6, 6); shake = 0.25; sfx('bad', 0.7, 0.35); zibo('throw', null);
   if (!tray.some(q => !q.used && canPlace(q.sh))) setTimeout(gameOver, 300);
 }
