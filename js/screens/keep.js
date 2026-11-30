@@ -6,10 +6,10 @@ CZ.screens.keep = (function () {
   const TXT = {
     tr: { title: 'ZİBO SAVUNMASI', level: 'Bölüm', wave: 'Dalga', waveIn: 'Dalga {n} geliyor!', boss: 'ZİBO GELİYOR!', win: 'KALE KURTARILDI!', lose: 'Kale düştü!', next: 'Sonraki bölüm', retry: 'Tekrar dene', home: 'Ana ekran',
       goal: 'Kaleyi {w} dalga boyunca koru, sonunda Zibo\'yu yen!', go: 'Savun!', wall: 'Sur', tower: 'Okçu kulesi', mine: 'Altın madeni', barracks: 'Kışla', tip: 'Ekranı sürükle: yürü · Altın karesinde dur: kur',
-      up: 'Kule', pick: 'Kahramanını seç', lock: '{n}. bölümde açılır', hn: { girl: 'Mira', elf: 'Ela', knight: 'Demir', snowkid: 'Kartopu', santa: 'Noel Dede' }, hd: { girl: 'Çift kar topu', elf: 'Çok hızlı atar', knight: 'Kılıçla çevresini biçer', snowkid: 'Üç yöne atar', santa: 'Patlayan hediye' }, reward: 'Ödül', paused: 'Duraklatıldı', resume: 'Devam', wallDown: 'Sur yıkıldı! Onar!', repair: 'Suru onar', story: ["Hihi! Kaleni alacağım, altınların da benim olacak!", "Goblinlerim sayısız! Surların dayanamaz!", "Bu sefer kulelerini yıkacağım, hihihi!", "Grr! Yine mi sen? Ordum iki kat büyüdü!"] },
+      dbl: 'Ödülü 2 katına çıkar', rev: 'Kaleyi onar, devam et', up: 'Kule', pick: 'Kahramanını seç', lock: '{n}. bölümde açılır', hn: { girl: 'Mira', elf: 'Ela', knight: 'Demir', snowkid: 'Kartopu', santa: 'Noel Dede' }, hd: { girl: 'Çift kar topu', elf: 'Çok hızlı atar', knight: 'Kılıçla çevresini biçer', snowkid: 'Üç yöne atar', santa: 'Patlayan hediye' }, reward: 'Ödül', paused: 'Duraklatıldı', resume: 'Devam', wallDown: 'Sur yıkıldı! Onar!', repair: 'Suru onar', story: ["Hihi! Kaleni alacağım, altınların da benim olacak!", "Goblinlerim sayısız! Surların dayanamaz!", "Bu sefer kulelerini yıkacağım, hihihi!", "Grr! Yine mi sen? Ordum iki kat büyüdü!"] },
     en: { title: 'ZIBO DEFENSE', level: 'Level', wave: 'Wave', waveIn: 'Wave {n} incoming!', boss: 'ZIBO IS COMING!', win: 'KEEP SAVED!', lose: 'The keep fell!', next: 'Next level', retry: 'Try again', home: 'Home',
       goal: 'Defend the keep for {w} waves, then beat Zibo!', go: 'Defend!', wall: 'Wall', tower: 'Archer tower', mine: 'Gold mine', barracks: 'Barracks', tip: 'Drag to walk · Stand on a gold pad to build',
-      up: 'Tower', pick: 'Pick your hero', lock: 'Unlocks at level {n}', hn: { girl: 'Mira', elf: 'Ela', knight: 'Demir', snowkid: 'Snowball', santa: 'Santa' }, hd: { girl: 'Double snowball', elf: 'Super fast throws', knight: 'Sword sweeps around him', snowkid: 'Throws three ways', santa: 'Exploding gifts' }, reward: 'Reward', paused: 'Paused', resume: 'Resume', wallDown: 'Wall destroyed! Repair it!', repair: 'Repair wall', story: ["Hehe! I'll take your keep and all your gold!", "My goblins are endless! Your walls won't hold!", "This time I'll smash your towers, hehehe!", "Grr! You again? My army is twice as big now!"] }
+      dbl: 'Double the reward', rev: 'Repair the keep & continue', up: 'Tower', pick: 'Pick your hero', lock: 'Unlocks at level {n}', hn: { girl: 'Mira', elf: 'Ela', knight: 'Demir', snowkid: 'Snowball', santa: 'Santa' }, hd: { girl: 'Double snowball', elf: 'Super fast throws', knight: 'Sword sweeps around him', snowkid: 'Throws three ways', santa: 'Exploding gifts' }, reward: 'Reward', paused: 'Paused', resume: 'Resume', wallDown: 'Wall destroyed! Repair it!', repair: 'Repair wall', story: ["Hehe! I'll take your keep and all your gold!", "My goblins are endless! Your walls won't hold!", "This time I'll smash your towers, hehehe!", "Grr! You again? My army is twice as big now!"] }
   };
   const tx = k => (TXT[CZ.i18n.current] || TXT.en)[k];
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -50,7 +50,7 @@ CZ.screens.keep = (function () {
   const heroDef = id => HEROES.find(h => h.id === id) || HEROES[0];
   function cfg(n) {
     const waves = Math.min(6, 3 + Math.floor((n - 1) / 2));
-    return { n, waves, per: w => Math.round(18 + n * 7 + w * 12), hp: 2 + Math.floor((n - 1) / 4), speed: Math.min(3.4, 2.5 + n * 0.06), roads: n >= 2 ? 2 : 1, bossHp: 140 + n * 55, start: 30 + (n - 1) * 12 };
+    return { n, waves, per: w => Math.round(14 + n * 5 + w * (10 + n * 1.5)), hp: 2 + Math.floor((n - 1) / 4), speed: Math.min(3.4, 2.5 + n * 0.06), roads: n >= 2 ? 2 : 1, bossHp: 140 + n * 55, start: 30 + (n - 1) * 20 };
   }
 
   function render(el) {
@@ -315,7 +315,7 @@ CZ.screens.keep = (function () {
 
     function finish(won) {
       if (G.over) return; G.over = true;
-      const stars = won ? (G.keepHp / G.keepMax > 0.8 ? 3 : G.keepHp / G.keepMax > 0.4 ? 2 : 1) : 0, reward = won ? 120 + n * 40 + stars * 30 : 20 + G.wave * 10;
+      const stars = won ? (G.keepHp / G.keepMax > 0.9 ? 3 : G.keepHp / G.keepMax > 0.5 ? 2 : 1) : 0, reward = won ? 120 + n * 40 + stars * 30 : 20 + G.wave * 10;
       d.gold = (d.gold || 0) + reward; if (won) { d.keepLvl = n + 1; d.keepStars = d.keepStars || {}; d.keepStars[n] = Math.max(d.keepStars[n] || 0, stars); }
       CZ.state.save();
       CZ.audio.sfx(won ? 'lvlwin' : 'lvlfail'); CZ.audio.vibrate(won ? [40, 30, 40, 30, 160] : [80, 40, 80]);
@@ -323,12 +323,19 @@ CZ.screens.keep = (function () {
         const m = document.createElement('div'); m.className = 'kp-modal';
         m.innerHTML = '<div class="kp-card"><h2 class="' + (won ? '' : 'red') + '">' + (won ? tx('win') : tx('lose')) + '</h2>' +
           (won ? '<div class="kp-stars">' + [0, 1, 2].map(i => '<span class="' + (i < stars ? 'on' : '') + '" style="animation-delay:' + (0.3 + i * 0.3) + 's">⭐</span>').join('') + '</div>' : '<img class="kp-zl" src="assets/zibo/png/laugh.webp" alt="">') +
-          '<p class="kp-rw">' + tx('reward') + ': +' + reward + ' 🪙</p>' +
+          '<p class="kp-rw">' + tx('reward') + ': +<b class="kp-rv">' + reward + '</b> 🪙</p>' +
+          (won ? '<button class="kp-btn ad">📺 ' + tx('dbl') + '</button>' : (G.revived ? '' : '<button class="kp-btn ad">📺 ' + tx('rev') + '</button>')) +
           '<button class="kp-btn go">' + (won ? tx('next') + ' ›' : tx('retry')) + '</button><button class="kp-btn ghost">' + tx('home') + '</button></div>';
         ui.append(m);
         if (won) confetti();
         m.querySelector('.go').onclick = () => { m.remove(); stop(); titleCard(el, ui); };
         m.querySelector('.ghost').onclick = () => { m.remove(); stop(); titleCard(el, ui); };
+        const ab = m.querySelector('.ad');
+        if (ab) ab.onclick = () => { ab.disabled = true; CZ.ads.show(() => {
+          if (won) { d.gold = (d.gold || 0) + reward; CZ.state.save(); m.querySelector('.kp-rv').textContent = reward * 2; ab.remove(); CZ.audio.sfx('coin'); confetti(); }
+          else { m.remove(); G.revived = true; G.over = false; G.keepHp = Math.round(G.keepMax * 0.6); for (let j = E.length - 1; j >= 0; j--) { const x = E[j]; if (!x.boss && Math.hypot(x.x - KEEP.x, x.z - KEEP.z) < 9) { E.splice(j, 1); puff(x.x, 0.6, x.z, '#ffffff', 3, 3); } } say('🏰 +60%'); CZ.audio.sfx('power'); }
+        }); setTimeout(() => { if (ab.isConnected) ab.disabled = false; }, 4000); };
+        if (!ab || won) setTimeout(() => CZ.ads.gameOver && CZ.ads.gameOver(), 1500);
       }, won ? 1200 : 900);
     }
 
@@ -422,7 +429,7 @@ CZ.screens.keep = (function () {
           if (e.att <= 0) { e.att = 1;
             if (nearH) { H.hp -= e.boss ? 5 : 1; CZ.audio.vibrate(10); if (H.hp <= 0) { H.dead = 3; H.hp = 0; puff(H.x, 1, H.z, '#ff6b6b', 16); } }
             else if (blocked) { blocked.hp -= e.boss ? 12 : e.big ? 3 : 1; if (blocked.hp <= 0) { if (blocked.bar) blocked.bar.remove(); const rp = blocked.pad; rp.cost0 = rp.cost0 || rp.cost; rp.cost = Math.ceil(rp.cost0 / 2); rp.paid = 0; rp.done = false; padTex(rp); scene.add(rp.mesh); rp.label.textContent = tx('repair'); ui.append(rp.label); blocked.objs.forEach(o => { puff(o.position.x, 0.8, o.position.z, '#b9a07a', 14, 6); scene.remove(o); }); CZ.audio.sfx('bump'); say(tx('wallDown'), 'red'); } }
-            else { G.keepHp -= e.boss ? 4 : e.big ? 3 : 1; CZ.audio.sfx('hit'); if (G.keepHp <= 0) { G.keepHp = 0; finish(false); } }
+            else { G.keepHp -= e.boss ? 5 : e.big ? 4 : 2; CZ.audio.sfx('hit'); if (G.keepHp <= 0) { G.keepHp = 0; finish(false); } }
           }
         } else { e.u = Math.min(1, e.u + e.spd * dt / e.len); moving = true; if (blocked) e.u = Math.min(e.u, blocked.u - 0.012 - (e.lane + 1) * 0.006); }
         const p = cu.getPointAt(e.u), tg = cu.getTangentAt(e.u);
@@ -456,6 +463,7 @@ CZ.screens.keep = (function () {
       if (G.bossOut) { const be = E.find(x => x.boss); if (be) bossEl.querySelector('i').style.width = (be.hp / be.max * 100) + '%'; }
       hud();
     }
+    CZ.ads.playing && CZ.ads.playing();
     CZ.keepDbg = { G, H, pads, E, built, C, finish, spawn, allies };
     hud();
     S.raf = requestAnimationFrame(tick);
