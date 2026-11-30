@@ -1690,6 +1690,8 @@ CZ.runner3d = (function () {
         else if (o.type === 'high') hit = !sliding;
         else hit = true;
         if (hit && s.invT <= 0) { o.passed = true; crash(o); }
+        // (30 Kas) korunurken engel kahramanın içinden geçmesin: kar bulutuyla kaybolur
+        else if (hit && !o.phased) { o.phased = true; o.mesh.visible = false; const pp = o.mesh.position.clone(); pp.y = 0.9; sparks(pp, 18, '#ffffff'); sparks(pp, 8, '#bfe6ff'); }
       }
 
       s.floor = nextFloor;

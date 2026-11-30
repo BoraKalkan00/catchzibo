@@ -2591,3 +2591,11 @@ body.pc .ic-play { display: none !important; }   /* PC: reklam yok, ▶ simgesi 
 .hm-event { position: relative; margin-top: 6px; display: flex; flex-direction: column; align-items: center; padding: 4px 14px; border-radius: 14px; background: linear-gradient(#c8242e, #8a1018); border: 2px solid #ffe27a; color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
 .hm-event b { font-size: 15px; } .hm-event small { font-size: 11px; font-weight: 700; opacity: .95; }
 .hm-puz { background: linear-gradient(#7b3fc4, #4a2380); border-color: #ffe27a; }
+
+/* (30 Kas) bölüm sonu: hikâye ve konfeti */
+.lvl-story { display: flex; align-items: center; gap: 10px; background: #fff7e6; border-radius: 16px; padding: 8px 12px; margin: 6px 0 10px; text-align: left; }
+.lvl-story img { height: 78px; flex: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,.3)); animation: lvsb 2.4s ease-in-out infinite; }
+@keyframes lvsb { 50% { transform: translateY(-4px) rotate(-2deg); } }
+.lvl-story p { margin: 0; font-size: 15px; color: #4a2e10; line-height: 1.3; } .lvl-story b { display: block; color: #c0242e; font-size: 14px; }
+.cz-cf { position: fixed; top: -12px; z-index: 300; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; animation: czcf linear forwards; }
+@keyframes czcf { to { transform: translate(var(--x), 105vh) rotate(var(--r)); } }

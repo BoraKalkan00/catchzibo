@@ -593,6 +593,18 @@ CZ.screens.chase = (function () {
     c.el.append(box);
   }
   // (28 Kas) BÖLÜM TAMAM: Zibo yakalandı → kutlama, yıldızlar, ödül, sonraki bölüm
+  // (30 Kas) bölüm sonu hikâyesi: Zibo'nun kaçtığı yeni yer, sırayla Zibo ya da bir arkadaş konuşur
+  function lvlStory(L) {
+    const nz = L % 4, v = Math.floor(L / 4) % 2, key = nz + '.' + v;
+    const who = { '0.0': 'zibo', '0.1': 'girl', '1.0': 'zibo', '1.1': 'boy', '2.0': 'girl', '2.1': 'zibo', '3.0': 'zibo', '3.1': 'elf' }[key];
+    const name = { zibo: 'Zibo', girl: 'Ela', boy: 'Arda', elf: 'Elf' }[who];
+    const src = who === 'zibo' ? 'assets/zibo/png/smug.webp' : 'assets/chars/hd/' + who + '_full.webp';
+    return h('div', { class: 'lvl-story' }, h('img', { src, alt: '' }), h('p', null, h('b', { text: name }), h('span', { text: t('lvs.' + key) })));
+  }
+  function lvlConfetti() {
+    const cols = ['#ffd95e', '#7df08a', '#ff6b6b', '#6fc3ff', '#ffffff', '#d68bff'];
+    for (let i = 0; i < 60; i++) { const d = h('i', { class: 'cz-cf' }); d.style.cssText = 'left:' + (Math.random() * 100) + 'vw;background:' + cols[i % 6] + ';animation-delay:' + (Math.random() * 0.6) + 's;animation-duration:' + (1.8 + Math.random() * 1.4) + 's;--r:' + (Math.random() * 720 - 360) + 'deg;--x:' + (Math.random() * 120 - 60) + 'px'; document.body.append(d); setTimeout(() => d.remove(), 3800); }
+  }
   function levelDone() {
     if (c.lvlDone) return; c.lvlDone = true;
     if (c.tipEl) { c.tipEl.remove(); c.tipEl = null; } c.tutCur = null; if (c.run) c.run.state.tutSlow = 0;
@@ -615,12 +627,14 @@ CZ.screens.chase = (function () {
       c.el.append(h('div', { class: 'sheet sheet-win lvl-win' },
         h('small', { text: t('lvl.done', { n: L }) }),
         h('div', { class: 'star-row' }, [0, 1, 2].map(i => img(i < stars ? 'ui.star' : 'ui.star_empty', 'star' + (i < stars ? ' pop' : '')))),
-        h('p', { class: 'reward' }, img('ui.gold', 'emerald-icon'), h('b', { text: '+' + c.gold })),
+        h('p', { class: 'reward' }, img('ui.gold', 'emerald-icon'), h('b', { class: 'lvl-gold', text: '+0' })),
         L % 3 === 0 ? h('p', { class: 'rank-up' }, '📦 ', t('box.won')) : null,
-        h('p', { class: 'lvl-next', text: t('lvl.next', { n: L + 1 }) }),
+        lvlStory(L),
         h('div', { class: 'sheet-row' },
           btn(t('win.toVillage'), () => CZ.ui.go('home'), 'ghost-dark wide'),
           btn(t('lvl.go', { n: L + 1 }), () => CZ.ui.wipeTo('chase', { endless: true }), 'primary wide'))));
+      lvlConfetti();
+      { const el = c.el.querySelector('.lvl-gold'), G = c.gold, t0 = performance.now(); const go = now => { if (!el.isConnected) return; const k = Math.min(1, (now - t0 - 500) / 800); el.textContent = '+' + Math.max(0, Math.round(G * k)); if (k < 1) requestAnimationFrame(go); else CZ.audio.sfx('coin'); }; requestAnimationFrame(go); }
     }, 1800);
     c.timers.push(tm);
   }
