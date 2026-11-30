@@ -58,7 +58,7 @@ CZ.i18n.register('tr', 'Türkçe', {
   'upg.sled': 'Kızak rengi (kızak atağında görünür)',
   'run.signBest': '🏆 REKORUN',
   'lvl.done': "BÖLÜM {n} TAMAM!",
-  'lvl.next': "Zibo kaçtı ama bir sonraki saklandığı yeri biliyoruz: Bölüm {n}",
+  'lvl.next': "Zibo altınların bir kısmını bıraktı ama yine kaçtı! Yeni saklandığı yer: Bölüm {n}",
   'lvl.go': "Bölüm {n} ›",
   'lvl.play': "Bölüm {n}",
   'lvl.goal': "Zibo'yu yakala!",

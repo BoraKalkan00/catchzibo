@@ -200,6 +200,7 @@ CZ.screens.chase = (function () {
     return tip;
   }
   function tutStep() {
+    if (c.run) c.run.state.noPow = !!c.tut;   // (30 Kas) öğreticide güç (kızak vb.) çıkmaz: kızaktayken takla atılamıyor, öğretici takılıyordu
     if (!c.tut || !c.run) return;
     c.nextBomb = c.sim + 25000;
     const R = c.run, st = R.state;
@@ -294,7 +295,7 @@ CZ.screens.chase = (function () {
 
     layout();
     const shown = Math.max(0, Math.ceil(c.timeLeft));
-    if (c.endless) { if (c.gap <= 0) endlessCatch(); return; }
+    if (c.endless) { if (c.gap <= 0) { if (c.tut) c.gap = 4; else endlessCatch(); } return; }   // (30 Kas) öğretici bitmeden Zibo yakalanmaz
     if (shown !== c.shown) {
       c.shown = shown;
       c.clock.textContent = shown;
@@ -594,6 +595,7 @@ CZ.screens.chase = (function () {
   // (28 Kas) BÖLÜM TAMAM: Zibo yakalandı → kutlama, yıldızlar, ödül, sonraki bölüm
   function levelDone() {
     if (c.lvlDone) return; c.lvlDone = true;
+    if (c.tipEl) { c.tipEl.remove(); c.tipEl = null; } c.tutCur = null; if (c.run) c.run.state.tutSlow = 0;
     const d = CZ.state.data, L = c.level;
     stop(); if (c.run) c.run.caught();
     CZ.audio.sfx('lvlwin'); CZ.audio.vibrate([40, 30, 40, 30, 160]); say('zibo.chase.caught');

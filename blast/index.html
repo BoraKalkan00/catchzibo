@@ -73,8 +73,8 @@ canvas#c { position: relative; z-index: 2; touch-action: none; }
 .fly { position: fixed; z-index: 15; width: 44px; height: 44px; border-radius: 10px; background: #bfe6ff; transition: all .8s cubic-bezier(.5,-0.3,.6,1); pointer-events: none; }
 
 .cine { position: fixed; inset: 0; z-index: 40; background: #000; overflow: hidden; }
-.cine .bg { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; transition: filter 1.2s ease-in, transform 8s ease-out; transform: scale(1.12); }
-.cine .bg.go { transform: scale(1); }
+.cine .bg { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; transition: filter 1.2s ease-in, transform 8s ease-out; transform: scale(1.34); transform-origin: 50% 100%; }   /* (30 Kas) üstteki boş afiş görünmesin */
+.cine .bg.go { transform: scale(1.22); }
 .cine .bg.frz { filter: grayscale(.85) brightness(.55) hue-rotate(185deg) saturate(2); }
 .cine .wave { position: absolute; left: 50%; top: 58%; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%,-50%); background: radial-gradient(circle, rgba(220,245,255,.95) 0%, rgba(120,200,255,.7) 40%, rgba(80,160,255,0) 70%); opacity: 0; }
 .cine .wave.on { animation: wave 1.3s ease-out forwards; }
@@ -165,6 +165,14 @@ canvas#c { position: relative; z-index: 2; touch-action: none; }
 .vbtn i { position: absolute; top: -4px; right: -4px; width: 24px; height: 24px; border-radius: 50%; background: #e0457a; border: 2px solid #fff; font-style: normal; font-size: 15px; line-height: 20px; }
 .vbtn.can { animation: pulse 1.2s ease-in-out infinite; }
 .vgo { background: linear-gradient(#7bd36b, #2f9a3c) !important; color: #fff !important; }
+@media (max-height: 699px) {   /* (30 Kas) kısa telefonlar: alt bölüm küçülür, tahta büyür */
+  .zibo { width: 78px; bottom: calc(env(safe-area-inset-bottom) + 20px); }
+  .say { left: 88px; bottom: calc(env(safe-area-inset-bottom) + 70px); font-size: 13px; max-width: 160px; }
+  .bst { bottom: calc(env(safe-area-inset-bottom) + 22px); gap: 8px; } .bst button { width: 48px; height: 48px; font-size: 22px; }
+  .hint { display: none; }
+}
+.gl2 { display: inline-flex; align-items: center; gap: 6px; font-size: 26px; margin: 6px 0 10px; color: #4a2e10; } .gl2 img { width: 30px; height: 30px; border-radius: 8px; } .gl2 b { font-size: 30px; }
+.hand { position: fixed; left: -22px; top: -6px; z-index: 12; font-size: 46px; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
 </style>
 </head>
 <body>
@@ -217,6 +225,7 @@ const L = TR ? {
 const $ = id => document.getElementById(id);
 $('hint').textContent = L.hint;
 const store = { get(k, d) { try { const v = localStorage.getItem('zb_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('zb_' + k, JSON.stringify(v)); } catch (e) {} } };
+if (store.get('lvl', 1) > 6) $('hint').style.display = 'none';   // (30 Kas) öğrenen oyuncuya ipucu kalabalık yapmasın
 
 // ---- ses ----
 let AC = null, muted = store.get('mute', false); const buf = {};
@@ -265,10 +274,12 @@ function layout() {
   DPR = Math.min(window.devicePixelRatio || 1, 2.5);
   const vw = Math.min(window.innerWidth, 520), vh = window.innerHeight;
   const top = cv.getBoundingClientRect().top || 150;
-  W = vw; H = vh - top - 140;   // altta Zibo için yer
-  CS = Math.floor(Math.min((W - 28) / N, (H * 0.66) / N));
+  W = vw; H = vh - top - (vh < 700 ? 112 : 140);   // altta Zibo için yer (kısa ekranda daha az)
+  CS = Math.floor(Math.min((W - 28) / N, (H - 24) / (N + 2.9)));   // tahta + tepsi ekrana birlikte sığar
   BX = Math.floor((W - CS * N) / 2); BY = 6;
-  TY = BY + CS * N + Math.max(18, CS * 0.5); TS = Math.floor(CS * 0.62);
+  // (30 Kas) tepsi büyüdü ve boş alanı kullanır; her parça kendi yuvasına sığar (5'lik çubuk komşusuna taşıyordu)
+  const used = BY + CS * N, freeH = H - used - CS * 2.6;
+  TY = used + Math.max(18, Math.min(freeH * 0.5, CS * 1.1)); TS = Math.floor(CS * 0.74);
   cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px';
 }
 function newGame(m) {
@@ -277,7 +288,7 @@ function newGame(m) {
   fx = []; flashes = []; aim = null; overWhy = ''; snowCtr = 0; hitGot = 0; snowHit = false; if (typeof tgt === 'function') tgt();
   CLIP.length = 0;
   if (mode === 'level') setupLevel(); else seedGame();
-  deal(); upd(); say(L.z[0]);
+  deal(); upd(); say(L.z[Math.floor(Math.random() * 3)]);
 }
 function fits(sh, gx, gy) { return sh.every(([x, y]) => { const X = gx + x, Y = gy + y; return X >= 0 && Y >= 0 && X < N && Y < N && !board[Y][X]; }); }
 function canPlace(sh) { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(sh, x, y)) return true; return false; }
@@ -366,8 +377,8 @@ function iceCell(x, y, s, who, hot, t) {
 }
 function rr(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
 function trayPos(i, p) {
-  const w = Math.max(...p.sh.map(c => c[0])) + 1, h = Math.max(...p.sh.map(c => c[1])) + 1, slot = W / 3;
-  return { x: slot * i + slot / 2 - (w * TS) / 2, y: TY + (CS * 2.4 - h * TS) / 2, w, h };
+  const w = Math.max(...p.sh.map(c => c[0])) + 1, h = Math.max(...p.sh.map(c => c[1])) + 1, slot = W / 3, ts = Math.min(TS, Math.floor((slot - 12) / w), Math.floor((CS * 2.6 - 6) / h));
+  return { x: slot * i + slot / 2 - (w * ts) / 2, y: TY + (CS * 2.6 - h * ts) / 2, w, h, ts };
 }
 function ghost() {
   if (!drag) return null;
@@ -420,7 +431,7 @@ function draw(t) {
   tray.forEach((p, i) => {
     if (p.used || (drag && drag.i === i)) return;
     const tp = trayPos(i, p), ok = canPlace(p.sh);
-    p.sh.forEach(([x, y]) => block(tp.x + x * TS, tp.y + y * TS, TS, p.col, ok ? 1 : 0.3));
+    p.sh.forEach(([x, y]) => block(tp.x + x * tp.ts, tp.y + y * tp.ts, tp.ts, p.col, ok ? 1 : 0.3));
   });
   if (drag) { const p = tray[drag.i]; p.sh.forEach(([x, y]) => block(drag.x + x * CS, drag.y + y * CS, CS, p.col, 0.95)); }
   cx.restore();
@@ -436,12 +447,13 @@ function down(e) {
   const i = Math.min(2, Math.max(0, Math.floor(q.x / (W / 3)))); const p = tray[i]; if (!p || p.used) return;
   const tp = trayPos(i, p);
   drag = { i, x: q.x - (tp.w * CS) / 2, y: q.y - LIFT() - tp.h * CS / 2, ox: (tp.w * CS) / 2, oy: LIFT() + tp.h * CS / 2 };
-  sfx('pick', 1.2, 0.4); e.preventDefault();
+  sfx('pick', 1.2, 0.4); e.preventDefault(); if (document.querySelector('.hand')) { drag.tut = 1; handOff(); }
 }
 function move(e) { if (!drag) return; const q = pt(e); drag.x = q.x - drag.ox; drag.y = q.y - drag.oy; e.preventDefault(); }
 function up() {
-  if (!drag) return; const gh = ghost(); const i = drag.i; drag = null;
-  if (!gh) { sfx('bad', 1, 0.25); return; }
+  if (!drag) return; const gh = ghost(); const i = drag.i, wasTut = drag.tut; drag = null;
+  if (!gh) { sfx('bad', 1, 0.25); if (wasTut) setTimeout(handTut, 300); return; }
+  if (wasTut) store.set('tut', 1);
   place(i, gh);
 }
 cv.addEventListener('pointerdown', down); window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', () => { drag = null; });
@@ -530,7 +542,7 @@ function gameOver() {
   if (!gameOn) return; gameOn = false; aim = null; tgt(); drawBst(); sfx('over', 1, 0.7); zibo('laugh', L.z[0]); buzz([40, 40, 80]);
   const rec = mode === 'classic' && score > best; if (rec) { best = score; store.set('best', best); }
   const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = '<div class="card"><img src="../assets/zibo/png/' + (rec ? 'cry' : 'laugh') + '.webp" alt=""><h2>' + (mode === 'classic' && chal ? (score > chal.s ? V.youWin : V.almost) : rec ? L.newBest : overWhy === 'bomb' ? '💥 ' + M.boom : L.over) + '</h2><div class="big">' + score + '</div><p>' + L.best + ': ' + best + '</p>' +
+  m.innerHTML = '<div class="card"><img src="../assets/zibo/png/' + (rec ? 'cry' : 'laugh') + '.webp" alt=""><h2>' + (mode === 'classic' && chal ? (score > chal.s ? V.youWin : V.almost) : rec ? L.newBest : overWhy === 'bomb' ? '💥 ' + M.boom : L.over) + '</h2>' + (mode === 'level' ? '<p style="font-size:15px;margin:2px 0;color:#8a6a4a">' + L.level + ' ' + lvl + '</p><div class="gl2">' + goalHtml().replace(/ · .*$/, '') + '</div>' : '<div class="big">' + score + '</div><p>' + L.best + ': ' + best + '</p>') + '' +
     (revived ? '' : '<button class="b g" id="rv">' + L.revive + '</button>') + (bst.b || bst.r ? '<p style="margin:8px 0 2px;font-size:15px">' + M.save + '</p><div style="display:flex;gap:8px;justify-content:center">' + (bst.b ? '<button class="b" style="width:auto;padding:8px 16px" id="ub">💣 ' + bst.b + '</button>' : '') + (bst.r ? '<button class="b" style="width:auto;padding:8px 16px" id="ur">🔄 ' + bst.r + '</button>' : '') + '</div>' : '') + '<button class="b" id="ag">' + L.again + '</button><button class="b" id="sh">' + (mode === 'classic' ? (chal ? V.again : V.dare) : V.clip) + '</button>' + (mode === 'classic' ? '<button class="b s" id="cl2">' + V.clip + '</button>' : '') + '<button class="b s" id="bk">' + L.back + '</button></div>';
   document.body.append(m);
   const rv = m.querySelector('#rv');
@@ -1178,7 +1190,7 @@ function goalIntro() {
   const ic = t === 'chain' ? '⛓️' : t === 'color' ? '🎨' : t === 'snow' ? '❄️' : t === 'ice' ? '🧊' : t === 'gift' ? '🎁' : t === 'score' ? '🎯' : t === 'survive' ? '⏱' : '👹';
   m.innerHTML = '<div class="card"><p style="font-size:15px;color:#8a6a4a;margin:0">' + world(Math.floor((lvl - 1) / PER)).name + '</p><h2>' + L.level + ' ' + lvl + '</h2><div style="font-size:64px;line-height:1.2">' + ic + '</div><p style="font-size:20px">' + txt + '</p>' + introExtra() + '<button class="b g" id="go">' + L.play + '</button></div>';
   document.body.append(m); timerOn = false;
-  m.querySelector('#go').onclick = () => { m.remove(); if (LD.time) timerOn = true; sfx('pick'); };
+  m.querySelector('#go').onclick = () => { m.remove(); if (LD.time) timerOn = true; sfx('pick'); setTimeout(handTut, 500); };
 }
 function levelWin() {
   aim = null; tgt(); drawBst();
@@ -1203,6 +1215,17 @@ function levelWin() {
   const vg = m.querySelector('#vg'); if (vg) vg.onclick = () => { m.remove(); document.querySelectorAll('.home').forEach(h => h.remove()); openVillage(); };
 }
 function startLevel() { newGame('level'); goalIntro(); inGameHist(); }
+// (30 Kas) İLK OYUN: el animasyonu "bu parçayı buraya sürükle" gösterir, ilk yerleştirmede kaybolur
+function handTut() {
+  if (store.get('tut', 0) || lvl > 2 || mode !== 'level' || !gameOn || document.querySelector('.modal,.hand')) return;
+  let best = null; tray.forEach((p, i) => { if (p.used || best) return; for (let y = 0; y < N && !best; y++) for (let x = 0; x < N && !best; x++) { const g = calc(i, x, y); if (g) best = { i, x, y, p }; } });
+  if (!best) return;
+  const r = cv.getBoundingClientRect(), tp = trayPos(best.i, best.p), w = tp.w, h = tp.h;
+  const sx = r.left + tp.x + w * tp.ts / 2, sy = r.top + tp.y + h * tp.ts / 2, ex = r.left + BX + (best.x + w / 2) * CS, ey = r.top + BY + (best.y + h / 2) * CS + LIFT();
+  const d = document.createElement('div'); d.className = 'hand'; d.textContent = '👆'; document.body.append(d);
+  d.animate([{ transform: `translate(${sx}px,${sy}px) scale(1)`, opacity: 0 }, { transform: `translate(${sx}px,${sy}px) scale(.85)`, opacity: 1, offset: 0.15 }, { transform: `translate(${ex}px,${ey}px) scale(.85)`, opacity: 1, offset: 0.75 }, { transform: `translate(${ex}px,${ey}px) scale(1)`, opacity: 0 }], { duration: 1900, iterations: Infinity, easing: 'ease-in-out' });
+}
+function handOff() { document.querySelectorAll('.hand').forEach(h => h.remove()); }
 // (29 Kas) Android geri tuşu: oyunun içindeyken haritaya döner (uygulama birden kapanmasın)
 function inGameHist() { try { if (!history.state || !history.state.zbg) history.pushState({ zbg: 1 }, ''); } catch (e) {} }
 window.addEventListener('popstate', () => {
@@ -1290,7 +1313,7 @@ function storyOld(then) {
 const sn = $('snow'), sx = sn.getContext('2d'); let flakes = [];
 function snowLoop() { const w = sn.width = innerWidth, h = sn.height = innerHeight; if (!flakes.length) flakes = Array.from({ length: 60 }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.5, v: 0.3 + Math.random() * 0.8 })); sx.fillStyle = 'rgba(255,255,255,.7)'; flakes.forEach(f => { f.y += f.v; f.x += Math.sin(f.y / 40) * 0.3; if (f.y > h) { f.y = -5; f.x = Math.random() * w; } sx.beginPath(); sx.arc(f.x, f.y, f.r, 0, 7); sx.fill(); }); requestAnimationFrame(snowLoop); }
 window.addEventListener('resize', layout);
-window.ZB = { get geo() { return [BX, BY, CS]; }, get bst() { return bst; }, get coins() { return coins; }, setCoins(n) { coins = n; store.set('coins', n); upd(); }, gameOver: () => gameOver(), levelWin: () => levelWin(), showHome, newGame, startLevel, levelDef, get LD() { return LD; }, get goalHave() { return goalHave; }, setLvl(n) { lvl = n; store.set('lvl', n); }, get freed() { return freed; }, get need() { return need; }, get board() { return board; }, get tray() { return tray; }, place, calc, fits, canPlace, get score() { return score; } };
+window.ZB = { get geo() { return [BX, BY, CS]; }, get dbg() { return { W, TY, CS, BX, BY, lift: LIFT(), tp: tray.map((p, i) => trayPos(i, p)), moves }; }, get bst() { return bst; }, get coins() { return coins; }, setCoins(n) { coins = n; store.set('coins', n); upd(); }, gameOver: () => gameOver(), levelWin: () => levelWin(), showHome, newGame, startLevel, levelDef, get LD() { return LD; }, get goalHave() { return goalHave; }, setLvl(n) { lvl = n; store.set('lvl', n); }, get freed() { return freed; }, get need() { return need; }, get board() { return board; }, get tray() { return tray; }, place, calc, fits, canPlace, get score() { return score; } };
 setTimeout(() => { layout(); LD = levelDef(lvl); newGame('classic'); requestAnimationFrame(loop); snowLoop(); setTimeout(() => AD.init(), 3000); showHome(); title(); }, 30);
 </script>
 </body>

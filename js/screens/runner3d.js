@@ -1234,7 +1234,7 @@ CZ.runner3d = (function () {
         if (free.length && ch) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(ch, '#7b3fc4', '#ffe27a') })); sp.scale.set(1.1, 1.1, 1); sp.position.set(laneX(pick(free)), 1.0, SPAWN_Z - 3); const gl = new THREE.Sprite(powerGlow); gl.scale.set(2.3, 2.3, 1); gl.position.z = -0.05; sp.add(gl); scene.add(sp); s.coins.push({ kind: 'letter', ch, mesh: sp, lane: 0, power: true, bob: 0 }); s.lettersSpawned = (s.lettersSpawned || 0) + 1; }
         s.nextLetter = s.t + rand(25, 40);
       }
-      if (s.t >= s.nextPower) {
+      if (s.t >= s.nextPower && !s.noPow) {
         const free = ALL.filter(l => !kinds[l]);
         if (free.length) { power(pick(free), SPAWN_Z - 6, opts.endless ? pickW(ENDLESS_POWERS).id : Math.random() < 0.5 ? 'magnet' : 'double'); s.nextPower = s.t + (opts.endless ? rand(9, 15) : rand(R.powerEvery[0], R.powerEvery[1])); }
       }
@@ -1442,13 +1442,15 @@ CZ.runner3d = (function () {
       s.catching += dt;
       const t = s.catching;
       s.frame += dt;
-      const zx = zibo.position.x, zz = zibo.position.z;
+      if (s.catchX == null) s.catchX = zibo.position.x;   // (30 Kas) yan yana dursunlar, iç içe değil
+      zibo.position.x += (s.catchX + 0.75 - zibo.position.x) * Math.min(1, dt * 5);
+      const zx = s.catchX - 0.75, zz = zibo.position.z;
       zibo.position.y += (0 - zibo.position.y) * Math.min(1, dt * 10); zibo.userData.sy = 1;
       const k = Math.min(1, t / 0.7);
       const e = k < 1 ? 1 - Math.pow(1 - k, 3) : 1;
       // kahraman sıçrar
       s.px += (zx - s.px) * Math.min(1, dt * 6);
-      const hz = (zz + 0.9) * e;
+      const hz = (zz + 2.1) * e;
       s.py = k < 1 ? Math.sin(k * Math.PI) * 1.3 + 0.4 * k : 0.4;
       hero.root.position.set(s.px, s.py, hz);
       hero.update(dt * (k < 1 ? 0.35 : 1), { speed: k < 1 ? 4 : 0, jumping: k < 1, idle: k >= 1, cheer: k >= 1, dead: false, vy: k < 0.5 ? 5 : -5, jumpV: R.jumpV });
@@ -1488,6 +1490,8 @@ CZ.runner3d = (function () {
       if (s.dieT > 0) {   // (28 Kas) ölüm anı: kamera kahramana yaklaşır, ekran kırmızı parlar
         s.dieT = Math.max(0, s.dieT - dt);
         const k = 1 - s.dieT / 1.2;
+        // (30 Kas) çarpınca geri sekme: kahraman engelin içine gömülmesin
+        hero.root.position.z += (0.9 - hero.root.position.z) * Math.min(1, dt * 7); hero.root.position.y += (0 - hero.root.position.y) * Math.min(1, dt * 6);
         camera.position.x += (s.px - camera.position.x) * Math.min(1, dt * 3);
         camera.position.y += (camBase.y - 0.9 - camera.position.y) * Math.min(1, dt * 3);
         camera.position.z += (camBase.z - 1.6 - camera.position.z) * Math.min(1, dt * 3);

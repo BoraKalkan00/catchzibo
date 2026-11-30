@@ -1,6 +1,6 @@
 // (28 Kas) GÜÇ YÜKSELTMELERİ (Subway Surfers gibi): altınla güçlerin süresini uzat.
 CZ.PUPS = [
-  { id: 'magnet', ic: '🧲', base: 8 }, { id: 'double', ic: '✖️2', base: 10 },
+  { id: 'magnet', ic: '🧲', base: 8 }, { id: 'double', ic: '💰', base: 10 },
   { id: 'boots', ic: '👟', base: 10 }, { id: 'sleigh', ic: '🛷', base: 9.5 }
 ];
 CZ.PUP_MAX = 6;
