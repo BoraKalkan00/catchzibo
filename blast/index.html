@@ -145,6 +145,26 @@ canvas#c { position: relative; z-index: 2; touch-action: none; }
 .cdot.big { width: 30px; height: 30px; border-radius: 8px; vertical-align: -8px; }
 .newm { background: linear-gradient(#fff3c4, #ffe08a); border: 2px solid #e0a000; border-radius: 14px; padding: 8px 10px; margin: 6px 0 10px; font-size: 16px; color: #5a3a00; }
 .newm b { background: #e0457a; color: #fff; border-radius: 8px; padding: 1px 8px; margin-right: 4px; }
+.vil { position: fixed; inset: 0; z-index: 15; background: #9ec4e8; }
+.vil canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.vload { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.5); }
+.vui { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+.vui > * { pointer-events: auto; }
+.vtop { display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 10px) 12px 0; }
+.vttl { flex: 1; background: rgba(20,29,72,.78); border-radius: 16px; padding: 6px 12px; text-align: center; color: #fff; }
+.vttl b { font-size: 17px; } .vttl small { font-size: 12px; opacity: .85; }
+.vbar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.2); margin: 3px 0 1px; overflow: hidden; } .vbar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd23f, #ff9f1a); transition: width .6s; }
+.vcard { margin: 0 12px calc(env(safe-area-inset-bottom) + 14px); background: #fff7e6; border: 3px solid #e9c98a; border-radius: 22px; padding: 12px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.3); color: #4a2e10; }
+.vic { font-size: 44px; width: 60px; text-align: center; flex: none; }
+.vtx { flex: 1; } .vtx b { display: block; font-size: 18px; } .vtx small { font-size: 12px; opacity: .7; }
+.vcard .b { width: auto; margin: 0; padding: 10px 16px; font-size: 18px; flex: none; line-height: 1.15; }
+.vcard .b small { font-size: 12px; opacity: .85; }
+.vsay { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); background: #fff; color: #3a2a10; padding: 8px 14px; border-radius: 14px; font-size: 16px; box-shadow: 0 4px 12px rgba(0,0,0,.3); animation: tin .4s both; white-space: nowrap; }
+.vbtn { position: fixed; z-index: 11; left: 12px; bottom: calc(env(safe-area-inset-bottom) + 92px); width: 74px; height: 74px; border-radius: 50%; border: 3px solid #fff; background: linear-gradient(#7bd36b, #2f9a3c); color: #fff; font-size: 30px; line-height: 1; box-shadow: 0 6px 0 rgba(0,0,0,.3); padding: 0; }
+.vbtn b { display: block; font-size: 13px; margin-top: 2px; }
+.vbtn i { position: absolute; top: -4px; right: -4px; width: 24px; height: 24px; border-radius: 50%; background: #e0457a; border: 2px solid #fff; font-style: normal; font-size: 15px; line-height: 20px; }
+.vbtn.can { animation: pulse 1.2s ease-in-out infinite; }
+.vgo { background: linear-gradient(#7bd36b, #2f9a3c) !important; color: #fff !important; }
 </style>
 </head>
 <body>
@@ -801,6 +821,218 @@ async function makeClip() {
   } catch (e) { m.remove(); toast(V.noClip); }
 }
 
+// ===== (30 Kas) KÖYÜ KUR: her bölüm ⭐ verir, ⭐ ile Zibo'nun yıktığı köy 3D olarak yeniden kurulur (Royal Match/Homescapes gibi) =====
+const VT = TR ? {
+  btn: 'Köy', title: 'Köyü Kur', build: 'Yap', play: '▶ Oyna', loading: 'Köy yükleniyor…', star: 'yıldız',
+  done: 'kuruldu!', areaDone: 'kurtarıldı! 🎉', reward: 'Ödül', next: 'Sıradaki', soon: 'Yeni bölgeler çok yakında! Bölümleri oynamaya devam et, yıldız biriktir.',
+  hint: 'Bölümleri geçince ⭐ kazanırsın. Yıldızlarla köyü yeniden kur!', go: 'Köye git', z: ['Hihi! Burayı ben yıktım!', 'Hayır! Benim köyüm değil artık!', 'Grr… Yine mi?!']
+} : {
+  btn: 'Village', title: 'Rebuild', build: 'Build', play: '▶ Play', loading: 'Loading the village…', star: 'stars',
+  done: 'built!', areaDone: 'restored! 🎉', reward: 'Reward', next: 'Next', soon: 'New areas coming very soon! Keep playing levels and saving stars.',
+  hint: 'Win levels to earn ⭐. Use stars to rebuild the village!', go: 'Go to village', z: ['Hehe! I wrecked this place!', 'No! It\'s not my village anymore!', 'Grr… Again?!']
+};
+const B_ = n => 'building_' + n + '_blue';
+// parça: [model, x, z, boy, dönüş]; alanın merkezine göre
+const AREAS = [
+  { n: ['Köy Meydanı', 'Village Square'], c: [0, 0], t: [
+    { n: ['Noel ağacını dik', 'Raise the Christmas tree'], ic: '🎄', k: 1, p: [['tree_single_A', 0, 0, 1.7]], xmas: 1 },
+    { n: ['Kuyuyu onar', 'Fix the well'], ic: '🪣', k: 1, p: [[B_('well'), 2.8, 1.6, 1.3, 0.3]] },
+    { n: ['Bora\'nın evini kur', 'Build Bora\'s house'], ic: '🏠', k: 2, p: [[B_('home_A'), -3.6, -1.2, 2.2, 0.6]] },
+    { n: ['Mila\'nın evini kur', 'Build Mila\'s house'], ic: '🏡', k: 2, p: [[B_('home_B'), 3.5, -2.2, 2.2, -0.5]] },
+    { n: ['Çitleri dik', 'Put up the fences'], ic: '🪵', k: 1, p: [['fence_wood_straight', -2.1, 3.7, 1.3, 0.15], ['fence_wood_straight', -0.7, 4, 1.3, 0], ['fence_wood_straight', 0.7, 4, 1.3, 0], ['fence_wood_straight', 2.1, 3.7, 1.3, -0.15]] },
+    { n: ['Pazarı aç', 'Open the market'], ic: '🧺', k: 2, p: [[B_('market'), -3.6, 2.3, 2.0, 1.2]] },
+    { n: ['Fıçı ve sandıklar', 'Barrels and crates'], ic: '🛢️', k: 1, p: [['barrel', 1.5, 2.5, 0.5], ['crate_A_small', 2.1, 2.9, 0.5], ['sack', -1.4, -2.3, 0.45], ['crate_B_big', -2.2, -3.5, 0.7]] },
+    { n: ['Meyhaneyi kur', 'Build the tavern'], ic: '🍺', k: 3, p: [[B_('tavern'), 0, -4.6, 2.6, 0]] }
+  ] },
+  { n: ['Değirmen Tepesi', 'Windmill Hill'], c: [14, -5], t: [
+    { n: ['Değirmeni kur', 'Build the windmill'], ic: '🌾', k: 3, p: [[B_('windmill'), 0, -2.2, 2.4, 0.2]] },
+    { n: ['Çam ağaçları dik', 'Plant pine trees'], ic: '🌲', k: 1, p: [['trees_A_medium', -3.4, -3, 2], ['tree_single_B', 3.4, -3.6, 1.5], ['trees_B_medium', -4.4, 1, 1.8]] },
+    { n: ['Kereste atölyesi', 'Lumber mill'], ic: '🪚', k: 2, p: [[B_('lumbermill'), 3.4, 1.2, 2.4, -0.6]] },
+    { n: ['Odun yığını', 'Wood pile'], ic: '🪓', k: 1, p: [['resource_lumber', 0.9, 2.4, 0.8], ['wheelbarrow', -0.6, 2.9, 0.7]] },
+    { n: ['Su değirmeni', 'Watermill'], ic: '💧', k: 3, p: [[B_('watermill'), -3.4, -0.4, 2.4, 0.8]] },
+    { n: ['Kayaları yerleştir', 'Place the rocks'], ic: '🪨', k: 1, p: [['rock_single_A', 4.8, -1.2, 0.8], ['rock_single_C', -1.8, 4.3, 0.7], ['rock_single_B', 5, 3.5, 0.6]] },
+    { n: ['Kamp çadırı', 'Camp tent'], ic: '⛺', k: 1, p: [['tent', -2.8, 3.2, 1.4, 0.3]] },
+    { n: ['Elf\'in evi', 'The elf\'s house'], ic: '🏘️', k: 2, p: [[B_('home_A'), 3.2, 4.2, 2.0, -1]] }
+  ] },
+  { n: ['Demirci Sokağı', 'Smith Street'], c: [-14, -6], t: [
+    { n: ['Demirciyi aç', 'Open the smithy'], ic: '⚒️', k: 3, p: [[B_('blacksmith'), 0, -2.4, 2.4, 0]] },
+    { n: ['Silah rafı', 'Weapon rack'], ic: '🛡️', k: 1, p: [['weaponrack', 2.3, 0.6, 0.9, -0.4]] },
+    { n: ['Kışlayı kur', 'Build the barracks'], ic: '🏰', k: 3, p: [[B_('barracks'), -3.6, 0.2, 2.5, 0.7]] },
+    { n: ['Okçuluk alanı', 'Archery range'], ic: '🏹', k: 2, p: [[B_('archeryrange'), 3.6, -3, 2.4, -0.4]] },
+    { n: ['Hedef tahtaları', 'Targets'], ic: '🎯', k: 1, p: [['target', 3.8, 2, 0.8, -0.5], ['target', 4.8, 1, 0.8, -0.7]] },
+    { n: ['Bayrakları as', 'Hang the flags'], ic: '🚩', k: 1, p: [['flag_blue', -1.3, 2.6, 0.8], ['flag_blue', 1.4, 2.8, 0.8]] },
+    { n: ['Sandık ve oklar', 'Crates and arrows'], ic: '📦', k: 1, p: [['crate_long_A', -2.3, 3.4, 0.9, 0.4], ['crate_open', -0.3, 3.8, 0.7], ['bucket_arrows', 2.5, -0.5, 0.45]] },
+    { n: ['Madeni aç', 'Open the mine'], ic: '⛏️', k: 2, p: [[B_('mine'), -3.2, -3.8, 2.2, 0.5]] }
+  ] },
+  { n: ['Kale', 'The Castle'], c: [0, -17], t: [
+    { n: ['Kaleyi kur', 'Build the castle'], ic: '🏯', k: 4, p: [[B_('castle'), 0, -1.6, 4, 0]] },
+    { n: ['Kilise', 'Chapel'], ic: '⛪', k: 3, p: [[B_('church'), -4.8, 0.6, 2.6, 0.6]] },
+    { n: ['Doğu kulesi', 'East tower'], ic: '🗼', k: 2, p: [[B_('tower_A'), 4.4, 1.8, 1.6]] },
+    { n: ['Batı kulesi', 'West tower'], ic: '🗼', k: 2, p: [[B_('tower_B'), -4.4, -3.8, 1.6]] },
+    { n: ['Surları ör', 'Raise the walls'], ic: '🧱', k: 2, p: [['wall_straight', -1.9, 3.3, 1.8], ['wall_straight', 1.9, 3.3, 1.8]] },
+    { n: ['Mancınık kulesi', 'Catapult tower'], ic: '🪃', k: 3, p: [[B_('tower_catapult'), 4.6, -3.8, 1.8, -0.6]] },
+    { n: ['Kale bayrakları', 'Castle flags'], ic: '🏳️', k: 1, p: [['flag_blue', -1, 4, 0.9], ['flag_blue', 1, 4, 0.9]] },
+    { n: ['Şenlik çadırları', 'Festival tents'], ic: '🎪', k: 1, p: [['tent', -2.7, 5.6, 1.2, 0.4], ['tent', 2.7, 5.6, 1.2, -0.4]] }
+  ] }
+];
+const BACK = [['mountain_B_grass_trees', -26, -30, 14], ['mountain_A_grass_trees', 4, -40, 16], ['mountain_C_grass_trees', 30, -26, 13], ['hills_A_trees', 26, 8, 9], ['hills_B_trees', -27, 8, 9], ['trees_A_large', -8, 9, 3.5], ['trees_A_large', 9, 8, 3.2], ['trees_B_medium', -20, -16, 3], ['trees_B_medium', 21, -15, 2.8], ['rock_single_D', 7, 5, 1]];
+let vst = store.get('vst', -1); if (vst < 0) { vst = Math.max(0, lvl - 1); store.set('vst', vst); }
+let vdone = store.get('vdone', 0);   // toplam kaç görev bitti (sırayla)
+function vNext() { let k = vdone; for (let a = 0; a < AREAS.length; a++) { if (k < AREAS[a].t.length) return { a, i: k, T: AREAS[a].t[k] }; k -= AREAS[a].t.length; } return null; }
+function vCanBuild() { const n = vNext(); return !!n && vst >= n.T.k; }
+function loadScript(src) { return new Promise((res, rej) => { if (loadScript[src]) return res(); const s = document.createElement('script'); s.src = src; s.onload = () => { loadScript[src] = 1; res(); }; s.onerror = rej; document.head.append(s); }); }
+const VSRC = {}, VW = {};
+function vModel(T, name) {
+  if (VSRC[name]) return Promise.resolve(VSRC[name]);
+  if (VW[name]) return VW[name];
+  return (VW[name] = new Promise(res => new T.GLTFLoader().load('../assets/3d/kh/' + name + '.gltf', g => {
+    const nat = /tree|rock|mountain|hill|cloud/.test(name), m = nat ? VIL.mats.nat : VIL.mats.bld;
+    g.scene.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = true; o.receiveShadow = true; } });
+    const box = new T.Box3().setFromObject(g.scene), sz = box.getSize(new T.Vector3()), k = 1 / Math.max(sz.x, sz.z, 0.001);
+    g.scene.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+    const w = new T.Group(); w.add(g.scene); w.scale.setScalar(k); const o = new T.Group(); o.add(w); VSRC[name] = o; res(o);
+  }, undefined, () => res(null))));
+}
+const VIL = { mats: {} };
+async function openVillage() {
+  audio(); startMusic();
+  const ov = document.createElement('div'); ov.className = 'vil'; ov.innerHTML = '<canvas></canvas><div class="vload">' + VT.loading + '</div>'; document.body.append(ov);
+  try {
+    await loadScript('../js/vendor/three.min.js'); await loadScript('../js/vendor/GLTFLoader.js');
+  } catch (e) { ov.remove(); toast(M.noAd); return; }
+  const T = window.THREE, cvs = ov.querySelector('canvas');
+  const R = new T.WebGLRenderer({ canvas: cvs, antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.outputEncoding = T.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+  const S = new T.Scene(); S.background = new T.Color('#9ec4e8'); S.fog = new T.Fog('#bcd3ea', 40, 90);
+  const cam = new T.PerspectiveCamera(42, 1, 0.1, 200);
+  S.add(new T.HemisphereLight('#ffffff', '#7d97bb', 0.5));
+  const sun = new T.DirectionalLight('#fff0d8', 0.85); sun.position.set(12, 22, 10); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, far: 80 }); sun.shadow.bias = -0.0008; S.add(sun, sun.target);
+  if (!VIL.mats.bld) {
+    const tl = new T.TextureLoader(), t1 = tl.load('../assets/3d/kh/hexagons_medieval.png'), t2 = tl.load('../assets/3d/kh/hexagons_snow.png');
+    [t1, t2].forEach(t => { t.flipY = false; t.encoding = T.sRGBEncoding; t.magFilter = T.NearestFilter; });
+    const snowy = m => { m.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSnN;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvSnN = normalize(mat3(modelMatrix) * objectNormal);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSnN;').replace('#include <map_fragment>', '#include <map_fragment>\n{ float k = smoothstep(0.6, 0.92, normalize(vSnN).y) * 0.88; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.97, 1.0), k); }'); }; return m; };
+    VIL.mats.bld = snowy(new T.MeshLambertMaterial({ map: t1 })); VIL.mats.nat = new T.MeshLambertMaterial({ map: t2 });
+  }
+  // zemin, meydan halkaları
+  const gr = new T.Mesh(new T.CircleGeometry(60, 48), new T.MeshLambertMaterial({ color: '#d3e1ee' })); gr.rotation.x = -Math.PI / 2; gr.receiveShadow = true; S.add(gr);
+  AREAS.forEach(A => { const p = new T.Mesh(new T.CircleGeometry(6.6, 40), new T.MeshLambertMaterial({ color: '#a7b6c6' })); p.rotation.x = -Math.PI / 2; p.position.set(A.c[0], 0.01, A.c[1]); p.receiveShadow = true; S.add(p); });
+  // modelleri yükle (gerekli olanlar)
+  const names = new Set(['tree_single_A', 'tree_single_B', 'trees_B_medium', 'trees_A_medium']); AREAS.forEach(A => A.t.forEach(t => t.p.forEach(q => names.add(q[0])))); BACK.forEach(b => names.add(b[0]));
+  await Promise.all([...names].map(n => vModel(T, n)));
+  const put = (name, x, z, s, r) => { const src = VSRC[name]; if (!src) return null; const o = src.clone(true); o.scale.setScalar(s); o.position.set(x, 0, z); o.rotation.y = r || 0; S.add(o); return o; };
+  BACK.forEach(b => put(b[0], b[1], b[2], b[3], b[1] * 0.1));
+  const PINES = ['tree_single_A', 'tree_single_B', 'trees_B_medium', 'trees_A_medium'];
+  AREAS.forEach((A, a) => { for (let i = 0; i < 11; i++) { const an = i / 11 * Math.PI * 2 + a, r = 8 + (i % 3) * 0.9; put(PINES[(i + a) % 4], A.c[0] + Math.cos(an) * r, A.c[1] + Math.sin(an) * r, 1.1 + ((i * 7) % 5) * 0.18, an); } });
+  // süs: Noel ağacına top ve yıldız
+  // ağacın gerçek boyunu ölç, topları ve yıldızı ona göre koy (o ölçekli; çocuklar yerel birimde)
+  const xmas = o => { const sc = o.scale.x || 1; o.scale.setScalar(1); o.updateMatrixWorld(true); const bx = new T.Box3().setFromObject(o), H = bx.max.y - o.position.y, Wd = (bx.max.x - bx.min.x) / 2; o.scale.setScalar(sc);
+    const cols = ['#ff3b3b', '#ffd23f', '#3fb6ff', '#ff6ad5', '#ffffff']; for (let i = 0; i < 22; i++) { const h = 0.22 + (i / 22) * 0.62, rad = Wd * (1 - h) * 0.95 + 0.04, a = i * 2.39;
+      const b = new T.Mesh(new T.SphereGeometry(Math.max(0.045, Wd * 0.09), 10, 8), new T.MeshBasicMaterial({ color: cols[i % 5] })); b.position.set(Math.cos(a) * rad, h * H, Math.sin(a) * rad); o.add(b); }
+    const st = new T.Mesh(new T.OctahedronGeometry(Math.max(0.09, Wd * 0.18)), new T.MeshBasicMaterial({ color: '#ffe04d' })); st.position.y = H + Wd * 0.12; o.add(st); o.userData.star = st; };
+  // görev nesneleri: bitenler kurulu, bitmeyen binalar iskele
+  const built = [], scaf = {}; let gi = 0; const moundM = new T.MeshLambertMaterial({ color: '#ffffff' });
+  AREAS.forEach((A, a) => A.t.forEach((t, i) => {
+    const done = gi < vdone, g = new T.Group(); g.position.set(A.c[0], 0, A.c[1]); S.add(g);
+    if (done) { t.p.forEach(q => { const o = put(q[0], 0, 0, q[3], q[4]); if (o) { S.remove(o); o.position.set(q[1], 0, q[2]); g.add(o); if (t.xmas) xmas(o); } }); }
+    else { const q = t.p[0], r = Math.max(0.5, q[3] * 0.42), o = new T.Mesh(new T.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), moundM); o.scale.y = 0.45; o.position.set(q[1], 0, q[2]); o.castShadow = true; o.receiveShadow = true; g.add(o); scaf[gi] = o; }
+    built[gi] = g; gi++;
+  }));
+  // arkadaşlar (sprite) ve Zibo
+  const tl = new T.TextureLoader(), spr = (src, h) => { const tx = tl.load(src); tx.encoding = T.sRGBEncoding; const m = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true })); m.userData.h = h; m.scale.set(h * 0.7, h, 1); m.center.set(0.5, 0); S.add(m); return m; };
+  const FR = ['girl', 'boy', 'elf', 'snowkid', 'reindeer', 'santa', 'knight'];
+  const friends = FR.map((n, i) => { const s = spr('../assets/chars/hd/' + n + '_full.webp', 1.15); s.visible = false; return s; });
+  const zibo = spr('../assets/zibo/png/smug.webp', 1.5); zibo.scale.set(1.5, 1.5, 1);
+  const place = () => {
+    const nx = vNext(), a = nx ? nx.a : AREAS.length - 1;
+    let k = 0; friends.forEach((f, i) => { const A = AREAS[Math.min(a, Math.floor(i / 2))], on = Math.floor(vdone / 3) > i; f.visible = on; const ang = i * 1.7 + 0.5; f.position.set(A.c[0] + Math.cos(ang) * 2, 0, A.c[1] + Math.sin(ang) * 2 + 1); k++; });
+    if (nx) { const q = nx.T.p[0], A = AREAS[nx.a]; zibo.visible = true; zibo.position.set(A.c[0] + q[1] + 1.2, 0, A.c[1] + q[2] + 1.2); } else zibo.visible = false;
+  };
+  place();
+  // sonraki görev halkası
+  const ring = new T.Mesh(new T.RingGeometry(0.9, 1.15, 40), new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.9, side: T.DoubleSide })); ring.rotation.x = -Math.PI / 2; S.add(ring);
+  // kar yağışı
+  const SN = 500, sg = new T.BufferGeometry(), sp = new Float32Array(SN * 3); for (let i = 0; i < SN; i++) { sp[i * 3] = (Math.random() - 0.5) * 60; sp[i * 3 + 1] = Math.random() * 25; sp[i * 3 + 2] = (Math.random() - 0.5) * 60 - 6; }
+  sg.setAttribute('position', new T.BufferAttribute(sp, 3)); const snow = new T.Points(sg, new T.PointsMaterial({ color: '#ffffff', size: 0.16, transparent: true, opacity: 0.9 })); S.add(snow);
+  // patlama parçacıkları
+  let bursts = [];
+  const burstAt = (x, z) => { for (let i = 0; i < 26; i++) { const m = new T.Mesh(new T.BoxGeometry(0.12, 0.12, 0.12), new T.MeshBasicMaterial({ color: ['#ffffff', '#ffffff', '#ffd23f', '#ff7ad9', '#4dc3ff'][i % 5] })); m.position.set(x, 0.5, z); m.userData.v = new T.Vector3((Math.random() - 0.5) * 0.3, 0.15 + Math.random() * 0.25, (Math.random() - 0.5) * 0.3); m.userData.l = 1; S.add(m); bursts.push(m); } };
+  // kamera: alanın merkezine bakar, parmakla döndürülür
+  const tgt = new T.Vector3(), want = new T.Vector3(); const DF = () => innerWidth / innerHeight < 0.75 ? 21 : 16; let az = 0.5, azW = 0.5, dist = DF(), distW = DF(), drag = null;
+  const focus = () => { const nx = vNext(), A = AREAS[nx ? nx.a : AREAS.length - 1]; want.set(A.c[0], 0, A.c[1]); distW = DF(); };
+  focus(); tgt.copy(want);
+  cvs.addEventListener('pointerdown', e => { drag = { x: e.clientX, az: azW }; });
+  addEventListener('pointermove', e => { if (drag) azW = drag.az - (e.clientX - drag.x) * 0.008; });
+  addEventListener('pointerup', () => { drag = null; });
+  // arayüz
+  const ui = document.createElement('div'); ui.className = 'vui'; ov.append(ui); ov.querySelector('.vload').remove();
+  const zsay = t => { const b = document.createElement('div'); b.className = 'vsay'; b.textContent = t; ov.append(b); setTimeout(() => b.remove(), 2600); };
+  const draw = () => {
+    const nx = vNext(), a = nx ? nx.a : AREAS.length - 1, A = AREAS[a], doneIn = nx ? nx.i : A.t.length;
+    ui.innerHTML = '<div class="vtop"><button class="btn-ic" id="vx">‹</button><div class="vttl"><b>' + A.n[TR ? 0 : 1] + '</b><div class="vbar"><i style="width:' + Math.round(doneIn / A.t.length * 100) + '%"></i></div><small>' + doneIn + '/' + A.t.length + '</small></div><div class="chip">⭐ ' + vst + '</div></div>' +
+      (nx ? '<div class="vcard"><div class="vic">' + nx.T.ic + '</div><div class="vtx"><b>' + nx.T.n[TR ? 0 : 1] + '</b><small>' + (vst >= nx.T.k ? '⭐ ' + nx.T.k : VT.hint) + '</small></div>' +
+        (vst >= nx.T.k ? '<button class="b g" id="vb">' + VT.build + ' <span>⭐' + nx.T.k + '</span></button>' : '<button class="b" id="vp">' + VT.play + '<br><small>⭐ ' + vst + '/' + nx.T.k + '</small></button>') + '</div>'
+        : '<div class="vcard"><div class="vic">🏆</div><div class="vtx"><b>' + VT.soon + '</b></div><button class="b" id="vp">' + VT.play + '</button></div>');
+    ui.querySelector('#vx').onclick = close;
+    const vb = ui.querySelector('#vb'), vp = ui.querySelector('#vp');
+    if (vp) vp.onclick = () => { close(); document.querySelectorAll('.home').forEach(h => h.remove()); startLevel(); };
+    if (vb) vb.onclick = () => build();
+  };
+  let busy = false;
+  function build() {
+    const nx = vNext(); if (busy || !nx || vst < nx.T.k) return; busy = true;
+    vst -= nx.T.k; vdone++; store.set('vst', vst); store.set('vdone', vdone);
+    const gi2 = vdone - 1, g = built[gi2], A = AREAS[nx.a];
+    if (scaf[gi2]) { g.remove(scaf[gi2]); burstAt(A.c[0] + nx.T.p[0][1], A.c[1] + nx.T.p[0][2]); }
+    const objs = [];
+    nx.T.p.forEach((q, j) => { const o = VSRC[q[0]].clone(true); o.rotation.y = q[4] || 0; o.position.set(q[1], 6 + j, q[2]); o.scale.setScalar(0.001); o.userData.s = q[3]; o.userData.t0 = performance.now() + j * 160; g.add(o); objs.push(o); if (nx.T.xmas) { o.scale.setScalar(q[3]); xmas(o); o.scale.setScalar(0.001); } });
+    anims.push(objs);
+    want.set(A.c[0] + nx.T.p[0][1] * 0.6, 0, A.c[1] + nx.T.p[0][2] * 0.6); distW = DF() * 0.72;
+    sfx('pick', 0.8, 0.8); buzz(20);
+    setTimeout(() => { sfx('big', 1, 0.9); buzz([30, 30, 80]); nx.T.p.forEach(q => burstAt(A.c[0] + q[1], A.c[1] + q[2])); zibo.material.map = tl.load('../assets/zibo/png/mad.webp'); zibo.material.map.encoding = T.sRGBEncoding; zsay('Zibo: ' + VT.z[1 + (vdone % 2)]); }, 650);
+    setTimeout(() => {
+      zibo.material.map = tl.load('../assets/zibo/png/smug.webp'); zibo.material.map.encoding = T.sRGBEncoding;
+      place(); busy = false;
+      if (nx.i === A.t.length - 1) areaWin(nx.a); else { focus(); draw(); }
+    }, 2200);
+    draw(); ui.querySelectorAll('button').forEach(b => b.disabled = true);
+  }
+  function areaWin(a) {
+    coins += 150; bst.b++; saveB(); sfx('win'); buzz([40, 40, 40, 40, 160]);
+    const m = document.createElement('div'); m.className = 'modal';
+    const nx = vNext();
+    m.innerHTML = '<div class="card"><div style="font-size:60px;line-height:1.1">🎉</div><h2>' + AREAS[a].n[TR ? 0 : 1] + ' ' + VT.areaDone + '</h2><p style="font-size:20px">' + VT.reward + ': +150 🪙 · +1 💣</p>' +
+      (nx ? '<p style="font-size:17px">' + VT.next + ': <b>' + AREAS[nx.a].n[TR ? 0 : 1] + '</b></p>' : '<p style="font-size:16px">' + VT.soon + '</p>') + '<button class="b g" id="ok">' + (TR ? 'Devam' : 'Continue') + ' ›</button></div>';
+    document.body.append(m); m.querySelector('#ok').onclick = () => { m.remove(); focus(); draw(); };
+  }
+  const anims = [];
+  let raf = 0, last = performance.now();
+  const resize = () => { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+  resize(); addEventListener('resize', resize);
+  const ease = t => { const c = 1.70158 * 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+  function tick(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!drag) azW += dt * 0.05;
+    az += (azW - az) * 0.08; dist += (distW - dist) * 0.05; tgt.lerp(want, 0.05);
+    cam.position.set(tgt.x + Math.sin(az) * dist, dist * 0.6, tgt.z + Math.cos(az) * dist); cam.lookAt(tgt.x, 0.2, tgt.z);
+    sun.position.set(tgt.x + 12, 22, tgt.z + 10); sun.target.position.copy(tgt);
+    const nx = vNext(); if (nx) { const A = AREAS[nx.a], q = nx.T.p[0]; ring.visible = !busy; ring.position.set(A.c[0] + q[1], 0.03, A.c[1] + q[2]); const k = 1 + 0.12 * Math.sin(now / 250); ring.scale.set(k * Math.max(1, q[3] * 0.8), k * Math.max(1, q[3] * 0.8), 1); } else ring.visible = false;
+    zibo.position.y = Math.abs(Math.sin(now / 300)) * 0.25;
+    friends.forEach((f, i) => { if (f.visible) f.position.y = Math.abs(Math.sin(now / 260 + i)) * 0.12; });
+    for (let i = 0; i < SN; i++) { sp[i * 3 + 1] -= dt * 2; sp[i * 3] += Math.sin(now / 900 + i) * dt * 0.3; if (sp[i * 3 + 1] < 0) sp[i * 3 + 1] = 25; } sg.attributes.position.needsUpdate = true;
+    anims.forEach(objs => objs.forEach(o => { const t = Math.min(1, Math.max(0, (now - o.userData.t0) / 700)); o.scale.setScalar(Math.max(0.001, o.userData.s * ease(t))); o.position.y = 6 * (1 - Math.min(1, t * 1.6)) ** 2; }));
+    bursts = bursts.filter(m => { m.userData.l -= dt * 0.9; m.position.add(m.userData.v); m.userData.v.y -= dt * 0.5; m.rotation.x += 0.2; if (m.userData.l <= 0 || m.position.y < 0) { S.remove(m); return false; } return true; });
+    S.traverse(o => { if (o.userData.star) o.userData.star.rotation.y += dt * 2; });
+    R.render(S, cam); raf = requestAnimationFrame(tick);
+  }
+  function close(fromPop) { cancelAnimationFrame(raf); removeEventListener('resize', resize); R.dispose(); ov.remove(); VIL.close = null; if (!fromPop) try { if (history.state && history.state.zbv) history.back(); } catch (e) {} showHome(); }
+  VIL.close = close;
+  try { history.pushState({ zbv: 1 }, ''); } catch (e) {}
+  draw(); raf = requestAnimationFrame(tick);
+  if (vdone === 0) setTimeout(() => zsay('Zibo: ' + VT.z[0]), 800);
+}
+
 // ===== (28 Kas) YOL HARİTASI (Duolingo/Candy Crush gibi): 50 dünya × 20 seviye = 1000 seviye (~1 ay, günde 2 saat), sonra sonsuz =====
 // Hikâye: en dipten başlıyorsun (Zibo her şeyi çalmış, boş bir tavan arası). Her dünya bir yer: ev → köy → yol → Zibo'nun konağı.
 // Her dünyada ilerledikçe o dünyanın arka planı buzdan çözülüp renklenir. 20. seviye: ZİBO SAVAŞI.
@@ -957,8 +1189,9 @@ function levelWin() {
   coins += gain; store.set('coins', coins);
   const wasBoss = LD.type === 'boss';
   lvl++; store.set('lvl', lvl);
+  vst++; store.set('vst', vst);
   const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = '<div class="card"><h2>' + (wasBoss ? L.bossWin : L.win) + '</h2><div style="font-size:44px;margin:6px 0">' + '⭐'.repeat(st) + '<span style="opacity:.25">' + '⭐'.repeat(3 - st) + '</span></div><p>+' + gain + ' 🪙' + (isChest ? ' · ' + L.chest : '') + '</p>' +
+  m.innerHTML = '<div class="card"><h2>' + (wasBoss ? L.bossWin : L.win) + '</h2><div style="font-size:44px;margin:6px 0">' + '⭐'.repeat(st) + '<span style="opacity:.25">' + '⭐'.repeat(3 - st) + '</span></div><p>+' + gain + ' 🪙 · +1 ⭐ ' + VT.star + (isChest ? ' · ' + L.chest : '') + '</p>' + (vCanBuild() ? '<button class="b vgo" id="vg">🏡 ' + VT.go + ' (⭐' + vst + ')</button>' : '') +
     (wasBoss ? '<p style="font-size:18px">🎉 ' + L.newWorld + ': <b>' + world(Math.floor((lvl - 1) / PER)).name + '</b></p>' : '') +
     '<button class="b g" id="x2">' + M.x2 + ' (+' + gain + ' 🪙)</button><button class="b" id="nx">' + L.next + ' ›</button><button class="b s" id="hv">' + L.map + '</button><button class="b s" id="wc">' + V.clip + '</button></div>';
   document.body.append(m);
@@ -967,12 +1200,14 @@ function levelWin() {
   m.querySelector('#hv').onclick = () => { m.remove(); AD.inter(() => showHome(true)); };
   m.querySelector('#nx').onclick = () => { m.remove(); AD.inter(() => startLevel()); };
   m.querySelector('#wc').onclick = () => makeClip();
+  const vg = m.querySelector('#vg'); if (vg) vg.onclick = () => { m.remove(); document.querySelectorAll('.home').forEach(h => h.remove()); openVillage(); };
 }
 function startLevel() { newGame('level'); goalIntro(); inGameHist(); }
 // (29 Kas) Android geri tuşu: oyunun içindeyken haritaya döner (uygulama birden kapanmasın)
 function inGameHist() { try { if (!history.state || !history.state.zbg) history.pushState({ zbg: 1 }, ''); } catch (e) {} }
 window.addEventListener('popstate', () => {
   if (document.querySelector('.cine,.ttl')) return;
+  if (VIL.close) { VIL.close(true); return; }
   const m = document.querySelector('.modal'); if (m && !m.style.display) m.remove();
   aim = null; tgt(); gameOn = false; timerOn = false; showHome();
 });
@@ -982,7 +1217,7 @@ function showHome(anim) {
   const old = document.querySelector('.home'); if (old) old.remove();
   const cur = lvl, cw = Math.floor((cur - 1) / PER), sl = store.get('lvst', {});
   const h = document.createElement('div'); h.className = 'home map';
-  let html = '<div class="htop"><div class="chip">⭐ ' + Object.values(sl).reduce((a, b) => a + b, 0) + '</div><div class="chip">🪙 ' + coins + '</div><button class="btn-ic" id="prv" aria-label="privacy">🛡️</button><button class="btn-ic" id="snd2">' + (muted ? '🔇' : '🔊') + '</button></div><div class="path">';
+  let html = '<div class="htop"><div class="chip">⭐ ' + vst + '</div><div class="chip">🪙 ' + coins + '</div><button class="btn-ic" id="prv" aria-label="privacy">🛡️</button><button class="btn-ic" id="snd2">' + (muted ? '🔇' : '🔊') + '</button></div><div class="path">';
   const from = Math.max(0, cw - 1), to = Math.min(WN - 1, cw + 1);
   for (let w = to; w >= from; w--) {
     const W = world(w), done = Math.max(0, Math.min(PER, cur - 1 - w * PER)), k = done / PER, locked = w > cw;
@@ -995,7 +1230,7 @@ function showHome(anim) {
     }
     html += '</section>';
   }
-  html += '</div><div class="hbot"><div class="row2"><button id="cl">♾ ' + L.classic + '</button><button id="st">📖 ' + L.story2 + '</button>' + (window.ZB_APP ? '' : '<button id="bk2">‹ Catch Zibo!</button>') + '</div></div>';
+  html += '</div><button class="vbtn' + (vCanBuild() ? ' can' : '') + '" id="vil">🏡<b>' + VT.btn + '</b>' + (vCanBuild() ? '<i>!</i>' : '') + '</button><div class="hbot"><div class="row2"><button id="cl">♾ ' + L.classic + '</button><button id="st">📖 ' + L.story2 + '</button>' + (window.ZB_APP ? '' : '<button id="bk2">‹ Catch Zibo!</button>') + '</div></div>';
   h.innerHTML = html; document.body.append(h);
   const node = h.querySelector('.node.cur'); if (node) { node.scrollIntoView({ block: 'center' }); node.onclick = () => { audio(); startMusic(); h.remove(); startLevel(); }; }
   h.querySelectorAll('.node.done').forEach(nd => nd.onclick = () => say(L.done));
@@ -1004,6 +1239,7 @@ function showHome(anim) {
   const bk2 = h.querySelector('#bk2'); if (bk2) bk2.onclick = () => { location.href = '../'; };
   h.querySelector('#snd2').onclick = () => { $('snd').click(); showHome(); };
   h.querySelector('#prv').onclick = () => AD.privacy();
+  h.querySelector('#vil').onclick = () => { sfx('pick'); h.remove(); openVillage(); };
   setTimeout(daily, 500);
 }
 // (28 Kas) AÇILIŞ SİNEMASI (~11 sn): neşeli köy → Zibo fırlar → buz dalgası → arkadaşlar buzda → Zibo altınla kaçar → buz çatlar, oyun başlar

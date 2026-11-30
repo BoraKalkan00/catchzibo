@@ -5,7 +5,7 @@ name: Zibo Blocks APK
 on:
   push:
     branches: [main]
-    paths: ['blast/**', 'app_blocks/**', 'assets/sfx/**', 'assets/music/**', 'assets/video/**', '.github/workflows/android_blocks.yml']
+    paths: ['blast/**', 'app_blocks/**', 'assets/3d/kh/**', 'assets/chars/hd/**', 'assets/sfx/**', 'assets/music/**', 'assets/video/**', '.github/workflows/android_blocks.yml']
   workflow_dispatch:
 
 permissions:
@@ -27,7 +27,8 @@ jobs:
       - name: Oyunu uygulamaya kopyala (yalnız gereken dosyalar)
         run: |
           mkdir -p www/assets
-          sed -e 's#\.\./assets/#assets/#g' -e 's#<script>#<script>window.ZB_APP = true;#' ../blast/index.html > www/index.html
+          sed -e 's#\.\./assets/#assets/#g' -e 's#\.\./js/vendor/#js/vendor/#g' -e 's#<script>#<script>window.ZB_APP = true;#' ../blast/index.html > www/index.html
+          mkdir -p www/js/vendor www/assets/3d/kh && cp ../js/vendor/three.min.js ../js/vendor/GLTFLoader.js www/js/vendor/ && cp ../assets/3d/kh/*.gltf ../assets/3d/kh/*.bin ../assets/3d/kh/*.png www/assets/3d/kh/
           mkdir -p www/assets/zibo/png www/assets/scenes www/assets/fonts www/assets/sfx www/assets/music
           cp ../assets/zibo/png/*.webp www/assets/zibo/png/
           cp ../blast/icon.png www/
