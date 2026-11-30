@@ -1,0 +1,8 @@
+{
+  "appId": "com.catchzibo.defense",
+  "appName": "Zibo Defense",
+  "webDir": "www",
+  "android": { "backgroundColor": "#2c6b2f" },
+  "plugins": { "LocalNotifications": { "iconColor": "#17a868" } },
+  "server": { "androidScheme": "https" }
+}

@@ -1,0 +1,88 @@
+# Zibo Savunması APK: https://github.com/BoraKalkan00/catchzibo/releases/download/keep-build/zibodefense.apk
+name: Zibo Defense APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app_keep
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Oyun dosyalarını uygulamaya kopyala
+        run: |
+          mkdir -p www
+          rsync -a ../ www/ --exclude .git --exclude .github --exclude app --exclude app_blocks --exclude app_keep --exclude blast --exclude .claude --exclude app_keys --exclude cizim --exclude store --exclude '*.md' --exclude assets/3d/gen --exclude assets/house --exclude assets/map --exclude assets/usta --exclude tools
+          cp ../keep.html www/index.html
+
+      - name: Capacitor kur ve Android projesini oluştur
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Dikey ekran ve sürüm ayarları
+        run: |
+          sed -i 's/<activity/<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
+          # satın alma eklentisi (Google Play Billing) yeni androidx ister: SDK 35 ile derle
+          sed -i 's/compileSdkVersion = 34/compileSdkVersion = 35/; s/minSdkVersion = 22/minSdkVersion = 23/' android/variables.gradle
+          echo 'android.suppressUnsupportedCompileSdk=35' >> android/gradle.properties
+          # AdMob uygulama kimliği (js/core/ads.js içindeki CZ.ADS.appId ile aynı olmalı)
+          APPID=$(grep -o "appId: '[^']*'" ../js/core/ads.js | head -1 | cut -d"'" -f2)
+          sed -i "s#</application>#<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$APPID\"/></application>#" android/app/src/main/AndroidManifest.xml
+          sed -i "s/versionCode 1/versionCode ${GITHUB_RUN_NUMBER}/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"0.1.${GITHUB_RUN_NUMBER}\"/" android/app/build.gradle
+
+      - name: Uygulama ikonu
+        run: |
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            rm -f android/app/src/main/res/mipmap-$d/ic_launcher*.png android/app/src/main/res/mipmap-$d/ic_launcher*.webp
+            cp icons/$d.png android/app/src/main/res/mipmap-$d/ic_launcher.png
+            cp icons/$d.png android/app/src/main/res/mipmap-$d/ic_launcher_round.png
+          done
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+
+      - name: APK derle
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug bundleRelease --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zibodefense.apk
+          path: app_keep/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+      - name: APK'yı sabit indirme linkine koy
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk ../zibodefense.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab ../zibodefense-unsigned.aab
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: keep-build
+          name: Zibo Savunması test sürümü
+          body: Telefona kurulacak en yeni test sürümü. Her güncellemede otomatik yenilenir.
+          files: |
+            zibodefense.apk
+            zibodefense-unsigned.aab
+          make_latest: false

@@ -6,10 +6,10 @@ CZ.screens.keep = (function () {
   const TXT = {
     tr: { title: 'ZİBO SAVUNMASI', level: 'Bölüm', wave: 'Dalga', waveIn: 'Dalga {n} geliyor!', boss: 'ZİBO GELİYOR!', win: 'KALE KURTARILDI!', lose: 'Kale düştü!', next: 'Sonraki bölüm', retry: 'Tekrar dene', home: 'Ana ekran',
       goal: 'Kaleyi {w} dalga boyunca koru, sonunda Zibo\'yu yen!', go: 'Savun!', wall: 'Sur', tower: 'Okçu kulesi', mine: 'Altın madeni', barracks: 'Kışla', tip: 'Ekranı sürükle: yürü · Altın karesinde dur: kur',
-      reward: 'Ödül', paused: 'Duraklatıldı', resume: 'Devam', wallDown: 'Sur yıkıldı! Onar!', repair: 'Suru onar', story: ["Hihi! Kaleni alacağım, altınların da benim olacak!", "Goblinlerim sayısız! Surların dayanamaz!", "Bu sefer kulelerini yıkacağım, hihihi!", "Grr! Yine mi sen? Ordum iki kat büyüdü!"] },
+      up: 'Kule', pick: 'Kahramanını seç', lock: '{n}. bölümde açılır', hn: { girl: 'Mira', elf: 'Ela', knight: 'Demir', snowkid: 'Kartopu', santa: 'Noel Dede' }, hd: { girl: 'Çift kar topu', elf: 'Çok hızlı atar', knight: 'Kılıçla çevresini biçer', snowkid: 'Üç yöne atar', santa: 'Patlayan hediye' }, reward: 'Ödül', paused: 'Duraklatıldı', resume: 'Devam', wallDown: 'Sur yıkıldı! Onar!', repair: 'Suru onar', story: ["Hihi! Kaleni alacağım, altınların da benim olacak!", "Goblinlerim sayısız! Surların dayanamaz!", "Bu sefer kulelerini yıkacağım, hihihi!", "Grr! Yine mi sen? Ordum iki kat büyüdü!"] },
     en: { title: 'ZIBO DEFENSE', level: 'Level', wave: 'Wave', waveIn: 'Wave {n} incoming!', boss: 'ZIBO IS COMING!', win: 'KEEP SAVED!', lose: 'The keep fell!', next: 'Next level', retry: 'Try again', home: 'Home',
       goal: 'Defend the keep for {w} waves, then beat Zibo!', go: 'Defend!', wall: 'Wall', tower: 'Archer tower', mine: 'Gold mine', barracks: 'Barracks', tip: 'Drag to walk · Stand on a gold pad to build',
-      reward: 'Reward', paused: 'Paused', resume: 'Resume', wallDown: 'Wall destroyed! Repair it!', repair: 'Repair wall', story: ["Hehe! I'll take your keep and all your gold!", "My goblins are endless! Your walls won't hold!", "This time I'll smash your towers, hehehe!", "Grr! You again? My army is twice as big now!"] }
+      up: 'Tower', pick: 'Pick your hero', lock: 'Unlocks at level {n}', hn: { girl: 'Mira', elf: 'Ela', knight: 'Demir', snowkid: 'Snowball', santa: 'Santa' }, hd: { girl: 'Double snowball', elf: 'Super fast throws', knight: 'Sword sweeps around him', snowkid: 'Throws three ways', santa: 'Exploding gifts' }, reward: 'Reward', paused: 'Paused', resume: 'Resume', wallDown: 'Wall destroyed! Repair it!', repair: 'Repair wall', story: ["Hehe! I'll take your keep and all your gold!", "My goblins are endless! Your walls won't hold!", "This time I'll smash your towers, hehehe!", "Grr! You again? My army is twice as big now!"] }
   };
   const tx = k => (TXT[CZ.i18n.current] || TXT.en)[k];
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -39,9 +39,18 @@ CZ.screens.keep = (function () {
   const ARCH = { tower: 'building_tower_A_blue', mine: 'building_mine_yellow', barracks: 'building_barracks_blue', keep: 'building_castle_blue', wall: 'wall_straight', gate: 'building_tower_base_blue' };
   const NATURE = ['tree_single_A', 'tree_single_B', 'trees_A_medium', 'trees_B_medium', 'trees_A_large', 'rock_single_A', 'rock_single_C', 'mountain_A_grass_trees', 'hills_A_trees', 'hills_B_trees'];
 
+  // 5 kahraman: her biri farklı oynanır; bölüm ilerledikçe açılır
+  const HEROES = [
+    { id: 'girl', lv: 1, cd: 0.3, dmg: 2, n: 2, r: 7.5, hp: 30, spd: 7 },
+    { id: 'elf', lv: 2, cd: 0.16, dmg: 2, n: 1, r: 9, hp: 26, spd: 8.5 },
+    { id: 'knight', lv: 3, cd: 0.45, dmg: 3, melee: 2.8, r: 3.2, hp: 60, spd: 6.5 },
+    { id: 'snowkid', lv: 4, cd: 0.38, dmg: 2, n: 3, r: 8, hp: 30, spd: 7 },
+    { id: 'santa', lv: 5, cd: 0.85, dmg: 4, bomb: 2.4, r: 9, hp: 40, spd: 6.5 }
+  ];
+  const heroDef = id => HEROES.find(h => h.id === id) || HEROES[0];
   function cfg(n) {
     const waves = Math.min(6, 3 + Math.floor((n - 1) / 2));
-    return { n, waves, per: w => Math.round(16 + n * 8 + w * 10), hp: 2 + Math.floor((n - 1) / 4), speed: Math.min(3.4, 2.5 + n * 0.06), roads: n >= 2 ? 2 : 1, bossHp: 150 + n * 40, start: 30 + (n - 1) * 12 };
+    return { n, waves, per: w => Math.round(18 + n * 7 + w * 12), hp: 2 + Math.floor((n - 1) / 4), speed: Math.min(3.4, 2.5 + n * 0.06), roads: n >= 2 ? 2 : 1, bossHp: 140 + n * 55, start: 30 + (n - 1) * 12 };
   }
 
   function render(el) {
@@ -51,7 +60,7 @@ CZ.screens.keep = (function () {
     const ui = el.querySelector('.kp-ui');
     CZ.runner3d.load()
       .then(() => CZ.KH.loadAll(THREE, Object.values(ARCH).concat(NATURE, ['barrel', 'crate_A_small', 'flag_blue', 'tent', 'resource_lumber'])).catch(() => null))
-      .then(() => (CZ.kk && CZ.kk.needMX ? CZ.kk.needMX([d.avatar || 'girl', 'zibo']).catch(() => null) : null))
+      .then(() => (CZ.kk && CZ.kk.needMX ? CZ.kk.needMX(HEROES.map(h => h.id).concat(['knight', 'zibo'])).catch(() => null) : null))
       .then(() => { const l = el.querySelector('.kp-load'); if (l) l.remove(); titleCard(el, ui); });
   }
 
@@ -61,8 +70,20 @@ CZ.screens.keep = (function () {
     const card = document.createElement('div'); card.className = 'kp-modal';
     card.innerHTML = '<div class="kp-card"><div class="kp-logo">' + tx('title') + '</div><div class="kp-lv">' + tx('level') + ' ' + n + '</div>' +
       '<div class="kp-say"><img src="assets/zibo/png/laugh.webp" alt=""><p><b>Zibo</b>' + tx('story')[(n - 1) % 4] + '</p></div>' +
-      '<p class="kp-goal">' + tx('goal').replace('{w}', C.waves) + '</p><button class="kp-btn go">' + tx('go') + '</button></div>';
+      '<p class="kp-goal">' + tx('goal').replace('{w}', C.waves) + '</p><div class="kp-pick"><b>' + tx('pick') + '</b><div class="kp-hs"></div><p class="kp-hd"></p></div><button class="kp-btn go">' + tx('go') + '</button></div>';
     ui.append(card);
+    const dd = CZ.state.data; if (!HEROES.some(h => h.id === dd.keepHero && h.lv <= n)) dd.keepHero = 'girl';
+    const hs = card.querySelector('.kp-hs'), hdEl = card.querySelector('.kp-hd');
+    const sel = () => { hs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === dd.keepHero)); hdEl.textContent = tx('hn')[dd.keepHero] + ' · ' + tx('hd')[dd.keepHero]; };
+    HEROES.forEach(h => {
+      const b = document.createElement('button'); b.dataset.id = h.id; const open = h.lv <= n;
+      let src = ''; try { src = CZ.kk.portrait(h.id, 'front'); } catch (e) {}
+      b.innerHTML = '<img src="' + (src || 'assets/chars/' + h.id + '_front.webp') + '" alt="">' + (open ? '' : '<i>🔒' + h.lv + '</i>');
+      if (!open) b.classList.add('lock');
+      b.onclick = () => { if (!open) { hdEl.textContent = tx('lock').replace('{n}', h.lv); CZ.audio.sfx('wrong'); return; } dd.keepHero = h.id; CZ.state.save(); CZ.audio.sfx('button'); sel(); };
+      hs.append(b);
+    });
+    sel();
     card.querySelector('.go').onclick = () => { CZ.audio.sfx('button'); card.remove(); start(el, ui, n); };
   }
 
@@ -125,7 +146,7 @@ CZ.screens.keep = (function () {
     };
     const roadPts = curves.map(cu => cu.getSpacedPoints(80));
     const onRoad = (x, z, pad) => roadPts.some(ps => ps.some(p => Math.hypot(p.x - x, p.z - z) < ROAD_W / 2 + pad));
-    const nearPad = (x, z) => PADS.some(p => Math.hypot(p.x - x, p.z - z) < 3.4) || Math.hypot(x - KEEP.x, z - KEEP.z) < 7.5;
+    const nearPad = (x, z) => PADS.some(p => Math.hypot(p.x - x, p.z - z) < 3.4 || (p.k === 'tower' && Math.hypot(p.x + Math.sign(p.x || 1) * 2.7 - x, p.z - z) < 2.6)) || Math.hypot(x - KEEP.x, z - KEEP.z) < 7.5;
     [['mountain_A_grass_trees', -30, -34, 22], ['hills_A_trees', 30, -30, 18], ['hills_B_trees', -34, 6, 16], ['mountain_A_grass_trees', 36, 24, 20], ['hills_A_trees', -30, 34, 16]].forEach(a => put(a[0], a[1], a[2], a[3], 0, true));
     for (let i = 0; i < 230; i++) {
       const x = rnd(-30, 30), z = rnd(-28, 36); if (Math.abs(x) < 9 && z > -12 && z < 10 && Math.random() < 0.75) continue;
@@ -138,8 +159,8 @@ CZ.screens.keep = (function () {
     put('barrel', KEEP.x + 3.8, KEEP.z + 4, 0.5); put('crate_A_small', KEEP.x - 3.9, KEEP.z + 4.2, 0.6); put('tent', KEEP.x - 10, KEEP.z, 1.6, 0.4); put('resource_lumber', KEEP.x + 11, KEEP.z - 1, 1);
 
     // ---- kahraman ----
-    const hero = CZ.kk.hero(T, d.avatar || 'girl'); hero.root.scale.setScalar(2.8); hero.root.traverse(m => { if (m.isMesh) m.castShadow = true; }); scene.add(hero.root);
-    const H = { x: 0, z: -9, hp: 30, max: 30, cd: 0, dead: 0, face: Math.PI };
+    const HD = heroDef(d.keepHero); const hero = CZ.kk.hero(T, HD.id); hero.root.scale.setScalar(2.8); hero.root.traverse(m => { if (m.isMesh) m.castShadow = true; }); scene.add(hero.root);
+    const H = { x: 0, z: -9, hp: HD.hp, max: HD.hp, cd: 0, dead: 0, face: Math.PI };
     const ring = new T.Mesh(new T.RingGeometry(0.85, 1.05, 32), new T.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.85 })); ring.rotation.x = -Math.PI / 2; scene.add(ring);
 
     // ---- goblin ordusu (InstancedMesh) ----
@@ -165,13 +186,15 @@ CZ.screens.keep = (function () {
       if (!p.tex) { p.tex = new T.CanvasTexture(c); p.tex.encoding = T.sRGBEncoding; } else p.tex.needsUpdate = true;
       return p.tex;
     }
+    function addPad(p) {
+      p.mesh = new T.Mesh(new T.PlaneGeometry(p.k === 'up' ? 2.2 : 2.8, p.k === 'up' ? 2.2 : 2.8), new T.MeshBasicMaterial({ map: padTex(p), transparent: true, depthWrite: false }));
+      p.mesh.rotation.x = -Math.PI / 2; p.mesh.rotation.z = Math.PI; p.mesh.position.set(p.x, 0.06, p.z); scene.add(p.mesh);
+      p.label = document.createElement('div'); p.label.className = 'kp-plab' + (p.k === 'up' ? ' up' : ''); p.label.textContent = p.k === 'up' ? tx('up') + ' ⭐' + (p.b.lv + 1) : tx(p.k); ui.append(p.label);
+      pads.push(p);
+    }
     PADS.forEach((P, i) => {
       if ((P.lv || 1) > n || (P.road != null && P.road >= C.roads)) return;
-      const p = Object.assign({ i, paid: 0, done: false }, P);
-      p.mesh = new T.Mesh(new T.PlaneGeometry(2.8, 2.8), new T.MeshBasicMaterial({ map: padTex(p), transparent: true, depthWrite: false }));
-      p.mesh.rotation.x = -Math.PI / 2; p.mesh.rotation.z = Math.PI; p.mesh.position.set(p.x, 0.06, p.z); scene.add(p.mesh);
-      p.label = document.createElement('div'); p.label.className = 'kp-plab'; p.label.textContent = tx(p.k); ui.append(p.label);
-      pads.push(p);
+      addPad(Object.assign({ i, paid: 0, done: false }, P));
     });
     const padOpen = p => !p.done && (p.after == null || !pads.find(q => q.i === p.after) || pads.find(q => q.i === p.after).done);
     const arrow = new T.Mesh(new T.ConeGeometry(0.45, 0.9, 4), new T.MeshLambertMaterial({ color: '#ffd23f', emissive: '#a06a00', emissiveIntensity: 0.4 })); arrow.rotation.x = Math.PI; scene.add(arrow);
@@ -183,7 +206,8 @@ CZ.screens.keep = (function () {
     const shots = [];
     const ballG = new T.SphereGeometry(0.2, 10, 8), ballM = new T.MeshLambertMaterial({ color: '#ffffff', emissive: '#cfeeff', emissiveIntensity: 0.6 });
     const arrowG = new T.BoxGeometry(0.11, 0.11, 1.1), arrowM = new T.MeshBasicMaterial({ color: '#fff4c2' });
-    function fire(fx0, fy, fz, e, kind, dmg) { const m = new T.Mesh(kind === 'arrow' ? arrowG : ballG, kind === 'arrow' ? arrowM : ballM); m.position.set(fx0, fy, fz); scene.add(m); shots.push({ m, e, dmg, spd: kind === 'arrow' ? 30 : 20, kind }); }
+    const giftG = new T.BoxGeometry(0.5, 0.5, 0.5), giftM = new T.MeshLambertMaterial({ color: '#e8333a', emissive: '#601010', emissiveIntensity: 0.3 });
+    function fire(fx0, fy, fz, e, kind, dmg) { const m = new T.Mesh(kind === 'arrow' ? arrowG : kind === 'gift' ? giftG : ballG, kind === 'arrow' ? arrowM : kind === 'gift' ? giftM : ballM); m.position.set(fx0, fy, fz); scene.add(m); shots.push({ m, e, dmg, spd: kind === 'arrow' ? 30 : kind === 'gift' ? 16 : 20, kind }); }
     const coins = [];
     const coinG = new T.CylinderGeometry(0.3, 0.3, 0.09, 16), coinM = new T.MeshLambertMaterial({ color: '#ffcc33', emissive: '#8a5c00', emissiveIntensity: 0.35 });
     function dropCoin(x, z, k) { for (let i = 0; i < k; i++) { if (coins.length > 140) { coins[i % coins.length].userData.v++; continue; } const m = new T.Mesh(coinG, coinM); m.position.set(x + rnd(-0.4, 0.4), 0.5, z + rnd(-0.4, 0.4)); m.castShadow = true; m.userData = { vy: rnd(3, 6), t: 0, a: Math.random() * 6, v: 1 }; scene.add(m); coins.push(m); } }
@@ -238,7 +262,14 @@ CZ.screens.keep = (function () {
 
     function build(p) {
       p.done = true; scene.remove(p.mesh); p.label.remove();
-      const b = { pad: p, bar: null, k: p.k, x: p.x, z: p.z, hp: 60, max: 60, cd: 0, road: p.road, t0: G.t, mt: 1, objs: [] };
+      if (p.k === 'up') {
+        const b = p.b; b.lv++; b.dmg++; b.rate *= 0.75; b.objs.forEach(o => { o.userData.s *= 1.14; o.scale.setScalar(o.userData.s); });
+        puff(b.x, 3, b.z, '#ffd84a', 24, 5); CZ.audio.sfx('power'); CZ.audio.vibrate([20, 30, 40]); say('⭐ ' + tx('up') + ' ' + b.lv);
+        pads.splice(pads.indexOf(p), 1);
+        if (b.lv < 3) addPad({ k: 'up', b, x: p.x, z: p.z, cost: 40 * b.lv, paid: 0, done: false });
+        return;
+      }
+      const b = { lv: 1, dmg: 1, rate: 0.3, pad: p, bar: null, k: p.k, x: p.x, z: p.z, hp: 60, max: 60, cd: 0, road: p.road, t0: G.t, mt: 1, objs: [] };
       if (p.k === 'wall') {
         b.hp = b.max = 160 + n * 30; b.bar = document.createElement('div'); b.bar.className = 'kp-hp wall'; b.bar.innerHTML = '<i></i>'; ui.append(b.bar);
         const dirx = Math.cos(p.rot || 0), dirz = -Math.sin(p.rot || 0);
@@ -250,6 +281,7 @@ CZ.screens.keep = (function () {
       }
       b.objs.forEach(o => { o.userData.s = o.scale.x; o.scale.multiplyScalar(0.01); });
       built.push(b);
+      if (p.k === 'tower') addPad({ k: 'up', b, x: p.x + Math.sign(p.x || 1) * 2.7, z: p.z, cost: 30, paid: 0, done: false });
       puff(p.x, 0.6, p.z, '#ffffff', 26, 5); puff(p.x, 0.6, p.z, '#ffd84a', 12, 5);
       CZ.audio.sfx('buy'); CZ.audio.vibrate([20, 30, 40]); say('✅ ' + tx(p.k));
     }
@@ -260,7 +292,9 @@ CZ.screens.keep = (function () {
     }
     function spawn(isBoss) {
       const road = isBoss ? 0 : Math.floor(Math.random() * roadsUsed.length);
-      const e = { road, u: 0, lane: rnd(-1, 1), hp: C.hp, max: C.hp, spd: C.speed * rnd(0.88, 1.12), t: Math.random() * 6, hit: 0, att: 0, x: 0, z: 0, len: curves[road].getLength() };
+      const big = !isBoss && n >= 2 && G.burst % 7 === 3;
+      const e = { big, road, u: 0, lane: rnd(-1, 1), hp: C.hp * (big ? 5 : 1), max: C.hp * (big ? 5 : 1), spd: C.speed * rnd(0.88, 1.12), t: Math.random() * 6, hit: 0, att: 0, x: 0, z: 0, len: curves[road].getLength() };
+      if (big) e.spd *= 0.75;
       if (isBoss) {
         e.boss = true; e.hp = e.max = C.bossHp; e.spd = 2.3; e.lane = 0;
         boss = CZ.kk.zibo(T); boss.root.scale.setScalar(3.6); boss.root.traverse(m => { if (m.isMesh) m.castShadow = true; }); scene.add(boss.root); e.o = boss;
@@ -273,7 +307,7 @@ CZ.screens.keep = (function () {
       if (e.hp > 0) return;
       const i = E.indexOf(e); if (i < 0) return; E.splice(i, 1); G.killed++;
       puff(e.x, 0.6, e.z, e.boss ? '#ffd84a' : '#86c44f', e.boss ? 50 : 4, e.boss ? 7 : 3); if (!e.boss) puff(e.x, 0.6, e.z, '#d1323a', 2, 3);
-      if (e.boss) dropCoin(e.x, e.z, 30); else if (Math.random() < 0.5) dropCoin(e.x, e.z, 1);
+      if (e.boss) dropCoin(e.x, e.z, 30); else if (e.big) dropCoin(e.x, e.z, 4); else if (Math.random() < 0.5) dropCoin(e.x, e.z, 1);
       CZ.audio.sfx('crack');
       if (e.boss) { scene.remove(e.o.root); bossEl.classList.remove('on'); setTimeout(() => finish(true), 1000); }
     }
@@ -316,12 +350,15 @@ CZ.screens.keep = (function () {
       let mvx = 0, mvz = 0; if (J && H.dead <= 0) { mvx = -J.dx; mvz = -J.dy; }
       const sp = Math.hypot(mvx, mvz);
       if (H.dead > 0) { H.dead -= dt; if (H.dead <= 0) { H.hp = H.max; H.x = KEEP.x; H.z = KEEP.z + 6; } }
-      else if (sp > 0.08) { H.x = Math.max(-24, Math.min(24, H.x + mvx * 7 * dt)); H.z = Math.max(-11, Math.min(28, H.z + mvz * 7 * dt)); H.face = Math.atan2(mvx, mvz); }
+      else if (sp > 0.08) { H.x = Math.max(-24, Math.min(24, H.x + mvx * HD.spd * dt)); H.z = Math.max(-11, Math.min(28, H.z + mvz * HD.spd * dt)); H.face = Math.atan2(mvx, mvz); }
       if (Math.hypot(H.x - KEEP.x, H.z - (KEEP.z - 1)) < 4.2) { const a = Math.atan2(H.z - (KEEP.z - 1), H.x - KEEP.x); H.x = KEEP.x + Math.cos(a) * 4.2; H.z = KEEP.z - 1 + Math.sin(a) * 4.2; }
-      const tgt = H.dead > 0 ? null : nearestE(H.x, H.z, 7.5);
+      const tgt = H.dead > 0 ? null : nearestE(H.x, H.z, HD.r);
       if (tgt && sp <= 0.08) H.face = Math.atan2(tgt.x - H.x, tgt.z - H.z);
       H.cd -= dt;
-      if (tgt && H.cd <= 0) { H.cd = 0.3; hero.throwNow && hero.throwNow(); fire(H.x, 1.6, H.z, tgt, 'ball', 2); const t2 = E.find(e => e !== tgt && Math.hypot(e.x - H.x, e.z - H.z) < 7.5); if (t2) fire(H.x, 1.6, H.z, t2, 'ball', 2); CZ.audio.sfx('throw'); }
+      if (tgt && H.cd <= 0) { H.cd = HD.cd; hero.throwNow && hero.throwNow();
+        if (HD.melee) { let k2 = 0; for (let j = E.length - 1; j >= 0 && k2 < 8; j--) { const x = E[j]; if (Math.hypot(x.x - H.x, x.z - H.z) < HD.melee) { k2++; hurtE(x, HD.dmg); } } puff(H.x + Math.sin(H.face) * 1.2, 0.8, H.z + Math.cos(H.face) * 1.2, '#ffffff', 8, 4); CZ.audio.sfx('hit'); }
+        else if (HD.bomb) { fire(H.x, 1.8, H.z, tgt, 'gift', HD.dmg); CZ.audio.sfx('throw'); }
+        else { fire(H.x, 1.6, H.z, tgt, 'ball', HD.dmg); let k2 = 1; for (const x of E) { if (k2 >= HD.n) break; if (x !== tgt && Math.hypot(x.x - H.x, x.z - H.z) < HD.r) { fire(H.x, 1.6, H.z, x, 'ball', HD.dmg); k2++; } } CZ.audio.sfx('throw'); } }
       hero.root.position.set(H.x, 0, H.z);
       let df = H.face - hero.root.rotation.y; df = Math.atan2(Math.sin(df), Math.cos(df)); hero.root.rotation.y += df * Math.min(1, dt * 12);
       hero.update(dt, { speed: sp > 0.08 ? 14 : 0, idle: sp <= 0.08 && H.dead <= 0, dead: H.dead > 0 });
@@ -333,7 +370,7 @@ CZ.screens.keep = (function () {
       pads.forEach(p => {
         const open = padOpen(p); p.mesh.visible = open; p.label.style.display = open ? '' : 'none';
         if (!open) return;
-        if (!guide) guide = p;
+        if (!guide && p.k !== 'up') guide = p;
         const pp = proj(p.x, 0, p.z - 1.7); p.label.style.transform = 'translate(' + pp[0] + 'px,' + pp[1] + 'px) translate(-50%,0)';
         p.mesh.scale.setScalar(1 + 0.05 * Math.sin(G.t * 5));
         if (Math.hypot(H.x - p.x, H.z - p.z) < 1.5 && G.coins > 0 && H.dead <= 0) {
@@ -348,13 +385,13 @@ CZ.screens.keep = (function () {
         else offArrow.style.display = 'none';
       } else { arrow.visible = false; offArrow.style.display = 'none'; }
       // kalenin okçuları
-      G.keepCd -= dt; if (G.keepCd <= 0) { const e = nearestE(KEEP.x, KEEP.z + 2, 9); if (e) { G.keepCd = 0.4; fire(KEEP.x + rnd(-2, 2), 5, KEEP.z, e, 'arrow', 1); } }
+      G.keepCd -= dt; if (G.keepCd <= 0) { const e = nearestE(KEEP.x, KEEP.z + 2, 9); if (e) { G.keepCd = 0.55; fire(KEEP.x + rnd(-2, 2), 5, KEEP.z, e, 'arrow', 1); } }
       // binalar
       built.forEach(b => {
         if (!b.grown) { const k = Math.min(1, (G.t - b.t0) / 0.5), e2 = 1 + 2.4 * Math.pow(k - 1, 3) + 1.4 * Math.pow(k - 1, 2); b.objs.forEach(o => o.scale.setScalar(Math.max(0.01, o.userData.s * e2))); if (k >= 1) b.grown = true; }
         if (b.hp <= 0) return;
         if (b.bar) { const q = proj(b.x, 2.6, b.z); b.bar.style.transform = 'translate(' + q[0] + 'px,' + q[1] + 'px) translate(-50%,-50%)'; b.bar.style.opacity = b.hp < b.max ? 1 : 0; b.bar.firstChild.style.width = (b.hp / b.max * 100) + '%'; }
-        if (b.k === 'tower') { b.cd -= dt; if (b.cd <= 0) { const e = nearestE(b.x, b.z, 8.5); if (e) { b.cd = 0.3; fire(b.x, 3.6, b.z, e, 'arrow', 1); } } }
+        if (b.k === 'tower') { b.cd -= dt; if (b.cd <= 0) { const e = nearestE(b.x, b.z, 8.5 + b.lv * 0.5); if (e) { b.cd = b.rate; fire(b.x, 3.6 + b.lv * 0.4, b.z, e, 'arrow', b.dmg); } } }
         if (b.k === 'mine') { b.mt -= dt; if (b.mt <= 0) { b.mt = 2.2; dropCoin(b.x + 1.6, b.z + 1.6, 2); } }
         if (b.k === 'barracks') { b.mt -= dt; if (b.mt <= 0 && allies.length < 3) { b.mt = 6; const kn = CZ.kk.hero(T, 'knight'); kn.root.scale.setScalar(1.9); kn.root.traverse(m => { if (m.isMesh) m.castShadow = true; }); scene.add(kn.root); allies.push({ o: kn, x: b.x + 2, z: b.z + 2, cd: 0, f: 0 }); puff(b.x + 2, 0.5, b.z + 2, '#ffffff', 12); } }
       });
@@ -384,15 +421,15 @@ CZ.screens.keep = (function () {
           e.att -= dt;
           if (e.att <= 0) { e.att = 1;
             if (nearH) { H.hp -= e.boss ? 5 : 1; CZ.audio.vibrate(10); if (H.hp <= 0) { H.dead = 3; H.hp = 0; puff(H.x, 1, H.z, '#ff6b6b', 16); } }
-            else if (blocked) { blocked.hp -= e.boss ? 12 : 1; if (blocked.hp <= 0) { if (blocked.bar) blocked.bar.remove(); const rp = blocked.pad; rp.cost0 = rp.cost0 || rp.cost; rp.cost = Math.ceil(rp.cost0 / 2); rp.paid = 0; rp.done = false; padTex(rp); scene.add(rp.mesh); rp.label.textContent = tx('repair'); ui.append(rp.label); blocked.objs.forEach(o => { puff(o.position.x, 0.8, o.position.z, '#b9a07a', 14, 6); scene.remove(o); }); CZ.audio.sfx('bump'); say(tx('wallDown'), 'red'); } }
-            else { G.keepHp -= e.boss ? 4 : 1; CZ.audio.sfx('hit'); if (G.keepHp <= 0) { G.keepHp = 0; finish(false); } }
+            else if (blocked) { blocked.hp -= e.boss ? 12 : e.big ? 3 : 1; if (blocked.hp <= 0) { if (blocked.bar) blocked.bar.remove(); const rp = blocked.pad; rp.cost0 = rp.cost0 || rp.cost; rp.cost = Math.ceil(rp.cost0 / 2); rp.paid = 0; rp.done = false; padTex(rp); scene.add(rp.mesh); rp.label.textContent = tx('repair'); ui.append(rp.label); blocked.objs.forEach(o => { puff(o.position.x, 0.8, o.position.z, '#b9a07a', 14, 6); scene.remove(o); }); CZ.audio.sfx('bump'); say(tx('wallDown'), 'red'); } }
+            else { G.keepHp -= e.boss ? 4 : e.big ? 3 : 1; CZ.audio.sfx('hit'); if (G.keepHp <= 0) { G.keepHp = 0; finish(false); } }
           }
         } else { e.u = Math.min(1, e.u + e.spd * dt / e.len); moving = true; if (blocked) e.u = Math.min(e.u, blocked.u - 0.012 - (e.lane + 1) * 0.006); }
         const p = cu.getPointAt(e.u), tg = cu.getTangentAt(e.u);
         e.x = p.x - tg.z * e.lane * (ROAD_W / 2 - 0.4); e.z = p.z + tg.x * e.lane * (ROAD_W / 2 - 0.4); e.fa = Math.atan2(tg.x, tg.z);
         if (e.boss) { e.o.root.position.set(e.x, 0, e.z); e.o.root.rotation.y = e.fa; e.o.update(dt, { running: moving, throwing: !moving }); continue; }
         if (hi >= MAXE) continue;
-        const bob = moving ? Math.abs(Math.sin(e.t * 10)) * 0.12 : Math.abs(Math.sin(e.t * 16)) * 0.07, sw = moving ? Math.sin(e.t * 10) * 0.14 : Math.sin(e.t * 16) * 0.2, sc = e.hit > 0 ? 1.25 : 1;
+        const bob = moving ? Math.abs(Math.sin(e.t * 10)) * 0.12 : Math.abs(Math.sin(e.t * 16)) * 0.07, sw = moving ? Math.sin(e.t * 10) * 0.14 : Math.sin(e.t * 16) * 0.2, sc = (e.hit > 0 ? 1.25 : 1) * (e.big ? 1.7 : 1);
         const put2 = (m, ox, oy, oz, rx) => { dummy.position.set(e.x, oy + bob, e.z); dummy.rotation.set(rx || 0, e.fa, sw); dummy.scale.setScalar(sc * 1.3); dummy.updateMatrix(); dummy.matrix.multiply(M4.makeTranslation(ox, 0, oz)); m.setMatrixAt(hi, dummy.matrix); };
         put2(IB, 0, 0.39, 0); put2(IH, 0, 0.94, 0); put2(IHat, 0, 1.33, -0.03, -0.35); put2(IP, 0, 1.52, -0.13); put2(IEL, -0.3, 0.99, 0); put2(IER, 0.3, 0.99, 0); put2(ISp, 0.3, 0.58, 0.08, moving ? 0.25 : 0.25 + Math.sin(e.t * 16) * 0.6);
         hi++;
@@ -401,7 +438,7 @@ CZ.screens.keep = (function () {
       for (let i = shots.length - 1; i >= 0; i--) {
         const s = shots[i]; if (!E.includes(s.e)) { scene.remove(s.m); shots.splice(i, 1); continue; }
         tmp.set(s.e.x, s.e.boss ? 2 : 0.7, s.e.z).sub(s.m.position); const l = tmp.length();
-        if (l < 0.4) { hurtE(s.e, s.dmg); if (s.kind === 'ball') puff(s.m.position.x, s.m.position.y, s.m.position.z, '#ffffff', 3, 2); scene.remove(s.m); shots.splice(i, 1); continue; }
+        if (l < 0.4) { if (s.kind === 'gift') { const gx2 = s.e.x, gz2 = s.e.z; E.filter(x => Math.hypot(x.x - gx2, x.z - gz2) < HD.bomb).slice(0, 14).forEach(x => hurtE(x, s.dmg)); puff(gx2, 0.6, gz2, '#ffd84a', 14, 6); puff(gx2, 0.6, gz2, '#e8333a', 8, 5); CZ.audio.sfx('crack'); } else hurtE(s.e, s.dmg); if (s.kind === 'ball') puff(s.m.position.x, s.m.position.y, s.m.position.z, '#ffffff', 3, 2); scene.remove(s.m); shots.splice(i, 1); continue; }
         s.m.position.addScaledVector(tmp.normalize(), Math.min(l, s.spd * dt)); s.m.lookAt(s.e.x, 0.7, s.e.z);
       }
       for (let i = coins.length - 1; i >= 0; i--) {
