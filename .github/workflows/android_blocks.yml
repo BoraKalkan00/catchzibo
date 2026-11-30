@@ -61,13 +61,16 @@ jobs:
 
       - name: APK derle
         run: |
-          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+          cd android && chmod +x gradlew && ./gradlew assembleDebug bundleRelease --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../../ziboblocks.apk
+          cp app/build/outputs/bundle/release/app-release.aab ../../ziboblocks-unsigned.aab
 
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: blocks-build
           name: Zibo Blocks test sürümü
           body: Zibo Blocks — telefona kurulacak en yeni test sürümü.
-          files: ziboblocks.apk
+          files: |
+            ziboblocks.apk
+            ziboblocks-unsigned.aab
           make_latest: false

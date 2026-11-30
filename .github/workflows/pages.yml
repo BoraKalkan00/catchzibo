@@ -24,7 +24,7 @@ jobs:
       - name: Siteyi hazırla
         run: |
           mkdir -p _site
-          rsync -a --exclude '.git' --exclude '.github' --exclude 'app' ./ _site/
+          rsync -a --exclude '.git' --exclude '.github' --exclude 'app' --exclude 'app_keys' --exclude 'app_blocks' --exclude 'tools' --exclude '.claude' ./ _site/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v4
         with:
