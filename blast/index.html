@@ -141,6 +141,10 @@ canvas#c { position: relative; z-index: 2; touch-action: none; }
 .days div.got { background: #b8e6b0; } .days div.now { background: linear-gradient(#ffe066, #e0a000); color: #3a2a00; transform: scale(1.08); }
 .tgt { position: fixed; z-index: 30; left: 0; right: 0; top: 46%; text-align: center; pointer-events: none; }
 .tgt span { background: rgba(0,0,0,.78); color: #fff; padding: 8px 16px; border-radius: 99px; font-size: 16px; }
+.cdot { display: inline-block; width: 16px; height: 16px; border-radius: 5px; vertical-align: -2px; box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 2px 0 rgba(0,0,0,.3); }
+.cdot.big { width: 30px; height: 30px; border-radius: 8px; vertical-align: -8px; }
+.newm { background: linear-gradient(#fff3c4, #ffe08a); border: 2px solid #e0a000; border-radius: 14px; padding: 8px 10px; margin: 6px 0 10px; font-size: 16px; color: #5a3a00; }
+.newm b { background: #e0457a; color: #fff; border-radius: 8px; padding: 1px 8px; margin-right: 4px; }
 </style>
 </head>
 <body>
@@ -250,20 +254,22 @@ function layout() {
 function newGame(m) {
   mode = m || mode;
   board = Array.from({ length: N }, () => Array(N).fill(null)); score = 0; combo = 0; sinceClear = 0; revived = false; moves = 0; gameOn = true; freed = 0;
-  fx = []; flashes = []; aim = null; if (typeof tgt === 'function') tgt();
+  fx = []; flashes = []; aim = null; overWhy = ''; snowCtr = 0; hitGot = 0; snowHit = false; if (typeof tgt === 'function') tgt();
   if (mode === 'level') setupLevel();
   deal(); upd(); say(L.z[0]);
 }
 function fits(sh, gx, gy) { return sh.every(([x, y]) => { const X = gx + x, Y = gy + y; return X >= 0 && Y >= 0 && X < N && Y < N && !board[Y][X]; }); }
 function canPlace(sh) { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(sh, x, y)) return true; return false; }
 function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
+// şekilli tahtada büyük parça (3×3, 5'lik çubuk) gelmez
+const SMALL = SHAPES.filter(s => { const w = Math.max(...s.map(c => c[0])) + 1, h = Math.max(...s.map(c => c[1])) + 1; return s.length <= 3 || (s.length === 4 && (w * h === 4 || w === 1 || h === 1)); });
 function deal() {
   // adil dağıtım: en az bir parça yerleşebilsin; başta kolay parçalar
   // bölümlerde ve sonsuz modun başında: üç parçanın üçü de sığabilsin (Block Blast gibi cömert)
   const kind = (mode === 'level' || moves < 15) ? 1 : 0;
   let fb = null;
   for (let t = 0; t < 40; t++) {
-    tray = [0, 1, 2].map(() => { const pool = moves < 6 ? SHAPES.filter(s => s.length <= 4) : SHAPES; return { sh: rnd(pool), col: Math.floor(Math.random() * COLORS.length), used: false }; });
+    tray = [0, 1, 2].map(() => { const pool = (mode === 'level' && LD && LD.shape != null) ? SMALL : moves < 6 ? SHAPES.filter(s => s.length <= 4) : SHAPES; return { sh: rnd(pool), col: (mode === 'level' && LD && LD.type === 'color' && Math.random() < 0.4) ? LD.color : Math.floor(Math.random() * COLORS.length), used: false }; });
     if (!tray.some(p => canPlace(p.sh))) continue;
     if (!fb) fb = tray;
     if (!kind || allFit(tray.map(p => p.sh))) return;
@@ -300,6 +306,33 @@ function block(x, y, s, col, a) {
   cx.fillStyle = 'rgba(0,0,0,.18)'; rr(x + s * 0.1, y + s * 0.78, s * 0.8, s * 0.12, r * 0.4); cx.fill();
   cx.globalAlpha = 1;
 }
+function thickIce(x, y, s) {
+  cx.fillStyle = 'rgba(235,248,255,.42)'; rr(x + 2, y + 2, s - 4, s - 4, s * 0.18); cx.fill();
+  cx.strokeStyle = '#ffffff'; cx.lineWidth = s * 0.08; rr(x + 4, y + 4, s - 8, s - 8, s * 0.16); cx.stroke();
+  cx.fillStyle = '#fff'; cx.font = 'bold ' + Math.floor(s * 0.3) + 'px Baloo, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('×2', x + s * 0.76, y + s * 0.8);
+}
+function snowCell(x, y, s, hot, t) {
+  const g = cx.createLinearGradient(0, y, 0, y + s); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#cfe6f7');
+  cx.fillStyle = g; rr(x + 2, y + 2, s - 4, s - 4, s * 0.32); cx.fill();
+  cx.fillStyle = 'rgba(255,255,255,.9)'; cx.beginPath(); cx.arc(x + s * 0.32, y + s * 0.3, s * 0.12, 0, 7); cx.fill();
+  cx.fillStyle = '#8cc4ea'; cx.font = Math.floor(s * 0.48) + 'px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('❄', x + s / 2, y + s / 2 + 2);
+  if (hot) { cx.fillStyle = 'rgba(255,255,255,' + (0.3 + 0.2 * Math.sin(t / 90)) + ')'; rr(x + 1, y + 1, s - 2, s - 2, s * 0.3); cx.fill(); }
+}
+function chainOver(x, y, s) {
+  cx.save(); cx.lineCap = 'round';
+  [[0.12, 0.12, 0.88, 0.88], [0.88, 0.12, 0.12, 0.88]].forEach(([a, b, c, d]) => {
+    cx.strokeStyle = '#3c4354'; cx.lineWidth = s * 0.17; cx.beginPath(); cx.moveTo(x + s * a, y + s * b); cx.lineTo(x + s * c, y + s * d); cx.stroke();
+    cx.strokeStyle = '#b9c2d3'; cx.lineWidth = s * 0.1; cx.setLineDash([s * 0.14, s * 0.08]); cx.beginPath(); cx.moveTo(x + s * a, y + s * b); cx.lineTo(x + s * c, y + s * d); cx.stroke(); cx.setLineDash([]);
+  });
+  cx.fillStyle = '#e8b94a'; cx.strokeStyle = '#6b4a10'; cx.lineWidth = 2; rr(x + s * 0.36, y + s * 0.38, s * 0.28, s * 0.26, 4); cx.fill(); cx.stroke();
+  cx.restore();
+}
+function bombOver(x, y, s, n, t) {
+  const r = s * 0.34, cxp = x + s / 2, cyp = y + s / 2 + 2, hurry = n <= 3;
+  cx.fillStyle = '#1d1f2b'; cx.beginPath(); cx.arc(cxp, cyp, r * (hurry ? 1 + 0.08 * Math.sin(t / 70) : 1), 0, 7); cx.fill();
+  cx.strokeStyle = '#ffcc33'; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(cxp + r * 0.5, cyp - r * 0.8); cx.quadraticCurveTo(cxp + r, cyp - r * 1.4, cxp + r * 0.7, cyp - r * 1.6); cx.stroke();
+  cx.fillStyle = hurry ? '#ff4d4d' : '#fff'; cx.font = 'bold ' + Math.floor(s * 0.38) + 'px Baloo, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(n, cxp, cyp + 1);
+}
 function iceCell(x, y, s, who, hot, t) {
   const g = cx.createLinearGradient(x, y, x + s, y + s); g.addColorStop(0, '#e8f7ff'); g.addColorStop(1, '#7fc4f0');
   cx.fillStyle = g; rr(x + 1, y + 1, s - 2, s - 2, s * 0.18); cx.fill();
@@ -332,15 +365,24 @@ function draw(t) {
   let sx = 0, sy = 0; if (shake > 0) { sx = (Math.random() - 0.5) * shake * 14; sy = (Math.random() - 0.5) * shake * 14; }
   cx.save(); cx.translate(sx, sy);
   // tahta zemini
-  cx.fillStyle = 'rgba(8,12,40,.55)'; rr(BX - 8, BY - 8, CS * N + 16, CS * N + 16, 18); cx.fill();
-  cx.strokeStyle = 'rgba(255,255,255,.18)'; cx.lineWidth = 2; cx.stroke();
+  const shaped = mode === 'level' && LD && LD.shape != null;
+  if (!shaped) { cx.fillStyle = 'rgba(8,12,40,.55)'; rr(BX - 8, BY - 8, CS * N + 16, CS * N + 16, 18); cx.fill(); cx.strokeStyle = 'rgba(255,255,255,.18)'; cx.lineWidth = 2; cx.stroke(); }
+  else {
+    cx.strokeStyle = 'rgba(255,255,255,.35)'; cx.lineWidth = 3;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!(board[y][x] && board[y][x].wall)) { rr(BX + x * CS - 5, BY + y * CS - 5, CS + 10, CS + 10, 14); cx.stroke(); }
+    cx.fillStyle = 'rgba(8,12,40,.78)';
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!(board[y][x] && board[y][x].wall)) { rr(BX + x * CS - 4, BY + y * CS - 4, CS + 8, CS + 8, 13); cx.fill(); }
+  }
   const gh = ghost();
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const px = BX + x * CS, py = BY + y * CS;
-    cx.fillStyle = (x + y) % 2 ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.09)'; rr(px + 2, py + 2, CS - 4, CS - 4, CS * 0.16); cx.fill();
     const v = board[y][x];
+    if (v && v.wall) continue;
+    cx.fillStyle = (x + y) % 2 ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.09)'; rr(px + 2, py + 2, CS - 4, CS - 4, CS * 0.16); cx.fill();
     const hot = gh && (gh.rows.includes(y) || gh.cols.includes(x));
-    if (v && v.ice) { iceCell(px, py, CS, v.who, hot, t); continue; }
+    if (v && v.ice) { iceCell(px, py, CS, v.who, hot, t); if (v.hp > 1) thickIce(px, py, CS); continue; }
+    if (v && v.snow) { snowCell(px, py, CS, hot, t); continue; }
+    if (v && (v.chain || v.tb)) { block(px, py, CS, v.col); if (v.chain) chainOver(px, py, CS); if (v.tb) bombOver(px, py, CS, v.tb, t); if (hot) { cx.fillStyle = 'rgba(255,255,255,' + (0.25 + 0.2 * Math.sin(t / 90)) + ')'; rr(px + 1, py + 1, CS - 2, CS - 2, CS * 0.18); cx.fill(); } continue; }
     if (v && v.gift) { block(px, py, CS, v.col); cx.font = Math.floor(CS * 0.62) + 'px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('🎁', px + CS / 2, py + CS / 2 + 2); if (hot) { cx.fillStyle = 'rgba(255,255,255,' + (0.25 + 0.2 * Math.sin(t / 90)) + ')'; rr(px + 1, py + 1, CS - 2, CS - 2, CS * 0.18); cx.fill(); } continue; }
     if (v) { block(px, py, CS, hot ? tray[drag.i].col : v.col); if (hot) { cx.fillStyle = 'rgba(255,255,255,' + (0.25 + 0.2 * Math.sin(t / 90)) + ')'; rr(px + 1, py + 1, CS - 2, CS - 2, CS * 0.18); cx.fill(); } }
   }
@@ -392,22 +434,61 @@ function place(i, gh) {
     const cells = new Set();
     gh.rows.forEach(r => { for (let x = 0; x < N; x++) cells.add(r * N + x); flashes.push({ row: r, t: 0.35 }); });
     gh.cols.forEach(c => { for (let y = 0; y < N; y++) cells.add(y * N + c); flashes.push({ col: c, t: 0.35 }); });
-    let gotNow = 0;
-    cells.forEach(k => { const y = Math.floor(k / N), x = k % N; const v = board[y][x]; if (v && v.ice) { gotNow++; freeFriend(x, y, v.who); } else if (v && v.gift) { gotNow++; burst(BX + x * CS + CS / 2, BY + y * CS + CS / 2, 2, 14); } else if (v) burst(BX + x * CS + CS / 2, BY + y * CS + CS / 2, v.col, 5); board[y][x] = null; });
-    if (gotNow) { freed += gotNow; goalHave += gotNow; sfx('win', 1.2, 0.5); upd(); }
+    cells.forEach(k => hitCell(k % N, Math.floor(k / N)));
+    gotFlush();
     const gain = 10 * n * n * combo; pts += gain;
     sfx(n >= 3 ? 'big' : combo >= 3 ? 'combo' : 'clear', 1 + Math.min(0.5, combo * 0.06), 0.8);
     shake = Math.min(1, 0.25 + n * 0.18); buzz(n >= 2 ? [20, 30, 40] : 20);
     floatText(combo >= 2 ? L.combo + combo : L.great[Math.min(L.great.length - 1, n - 1)], BY + CS * 3.5);
     coins += n; store.set('coins', coins);
     zibo(n >= 2 || combo >= 3 ? 'tantrum' : 'mad', L.z[3 + (Math.random() < 0.5 ? 1 : 0)]);
-    if (board.every(r => r.every(v => !v))) { pts += 300; floatText(L.clear + ' +300', BY + CS * 5); sfx('win'); zibo('cry', L.z[3]); }
+    if (board.every(r => r.every(v => !v || v.wall))) { pts += 300; floatText(L.clear + ' +300', BY + CS * 5); sfx('win'); zibo('cry', L.z[3]); }
   } else { sinceClear++; if (sinceClear > 2) combo = 0; }
   addScore(pts);
+  if (goalCheck()) return;
+  if (afterMove()) return;
   if (goalCheck()) return;
   if (tray.every(q => q.used)) deal();
   if (!tray.some(q => !q.used && canPlace(q.sh))) setTimeout(gameOver, 450);
 }
+// (30 Kas) Tek vuruş kuralı: satır temizleme, çekiç, bomba ve kurtulma hep bunu kullanır. Engeller kat kat kırılır.
+let snowCtr = 0, overWhy = '', hitGot = 0, snowHit = false;
+function hitCell(x, y) {
+  const v = board[y][x]; if (!v || v.wall) return;
+  const px = BX + x * CS + CS / 2, py = BY + y * CS + CS / 2, lv = mode === 'level' && LD;
+  if (v.chain) { v.chain = false; for (let k = 0; k < 10; k++) fx.push({ x: px, y: py, vx: (Math.random() - 0.5) * 9, vy: -Math.random() * 7 - 1, r: CS * 0.07, c: Math.random() < 0.5 ? '#c9d2e3' : '#7d879c', life: 1 }); sfx('pick', 0.7, 0.6); if (lv && LD.type === 'chain') hitGot++; return; }
+  if (v.ice && v.hp > 1) { v.hp--; for (let k = 0; k < 12; k++) fx.push({ x: px, y: py, vx: (Math.random() - 0.5) * 9, vy: -Math.random() * 8 - 1, r: CS * 0.09, c: '#ffffff', life: 1 }); sfx('pick', 1.5, 0.6); return; }
+  if (v.ice) { freeFriend(x, y, v.who); if (lv && (LD.type === 'ice' || LD.type === 'boss')) hitGot++; }
+  else if (v.gift) { burst(px, py, 2, 14); if (lv && LD.type === 'gift') hitGot++; }
+  else if (v.snow) { for (let k = 0; k < 12; k++) fx.push({ x: px, y: py, vx: (Math.random() - 0.5) * 8, vy: -Math.random() * 7 - 1, r: CS * 0.1, c: '#f4fbff', life: 1 }); snowHit = true; if (lv && LD.type === 'snow') hitGot++; }
+  else { burst(px, py, v.col, v.tb ? 12 : 5); if (lv && LD.type === 'color' && v.col === LD.color) hitGot++; }
+  board[y][x] = null;
+}
+function snowLeft() { let n = 0; board.forEach(r => r.forEach(v => { if (v && v.snow) n++; })); return n; }
+function snowNext() {
+  const c = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (board[y][x] && board[y][x].snow) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => { const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < N && Y < N && !board[Y][X]) c.push([X, Y]); });
+  return c.length ? rnd(c) : null;
+}
+// her yerleştirmeden sonra: kar yayılır, bombalar sayar. true dönerse oyun bitti.
+function afterMove() {
+  if (mode !== 'level' || !LD) return false;
+  if (snowLeft()) {
+    if (snowHit) snowCtr = 0; else if (++snowCtr >= (LD.spread || 4)) {
+      snowCtr = 0; const c = snowNext();
+      // adil: kar elindeki son hamleyi kapatmasın
+      if (c) { board[c[1]][c[0]] = { snow: true }; if (!tray.some(q => !q.used && canPlace(q.sh)) && tray.some(q => !q.used)) board[c[1]][c[0]] = null; else { sfx('pick', 0.6, 0.4); for (let k = 0; k < 8; k++) fx.push({ x: BX + c[0] * CS + CS / 2, y: BY + c[1] * CS + CS / 2, vx: (Math.random() - 0.5) * 5, vy: -Math.random() * 4, r: CS * 0.08, c: '#ffffff', life: 1 }); } }
+    }
+  }
+  snowHit = false;
+  let boom = null;
+  board.forEach((r, y) => r.forEach((v, x) => { if (v && v.tb) { v.tb--; if (v.tb <= 0 && !boom) boom = [x, y]; } }));
+  if (boom) {
+    const [x, y] = boom; burst(BX + x * CS + CS / 2, BY + y * CS + CS / 2, 0, 30); shake = 1; sfx('big', 0.6, 1); buzz([60, 40, 120]);
+    overWhy = 'bomb'; setTimeout(gameOver, 500); return true;
+  }
+  return false;
+}
+function gotFlush() { if (hitGot) { freed += hitGot; goalHave += hitGot; sfx('win', 1.2, 0.5); hitGot = 0; } upd(); }
 function freeFriend(x, y, who) {
   for (let k = 0; k < 14; k++) fx.push({ x: BX + x * CS + CS / 2, y: BY + y * CS + CS / 2, vx: (Math.random() - 0.5) * 10, vy: -Math.random() * 9 - 2, r: CS * 0.16, c: Math.random() < 0.5 ? '#e8f7ff' : '#9fdcff', life: 1 });
   const r = cv.getBoundingClientRect(), g = $('goal').getBoundingClientRect();
@@ -427,7 +508,7 @@ function gameOver() {
   if (!gameOn) return; gameOn = false; aim = null; tgt(); drawBst(); sfx('over', 1, 0.7); zibo('laugh', L.z[0]); buzz([40, 40, 80]);
   const rec = mode === 'classic' && score > best; if (rec) { best = score; store.set('best', best); }
   const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = '<div class="card"><img src="../assets/zibo/png/' + (rec ? 'cry' : 'laugh') + '.webp" alt=""><h2>' + (rec ? L.newBest : L.over) + '</h2><div class="big">' + score + '</div><p>' + L.best + ': ' + best + '</p>' +
+  m.innerHTML = '<div class="card"><img src="../assets/zibo/png/' + (rec ? 'cry' : 'laugh') + '.webp" alt=""><h2>' + (rec ? L.newBest : overWhy === 'bomb' ? '💥 ' + M.boom : L.over) + '</h2><div class="big">' + score + '</div><p>' + L.best + ': ' + best + '</p>' +
     (revived ? '' : '<button class="b g" id="rv">' + L.revive + '</button>') + (bst.b || bst.r ? '<p style="margin:8px 0 2px;font-size:15px">' + M.save + '</p><div style="display:flex;gap:8px;justify-content:center">' + (bst.b ? '<button class="b" style="width:auto;padding:8px 16px" id="ub">💣 ' + bst.b + '</button>' : '') + (bst.r ? '<button class="b" style="width:auto;padding:8px 16px" id="ur">🔄 ' + bst.r + '</button>' : '') + '</div>' : '') + '<button class="b" id="ag">' + L.again + '</button><button class="b s" id="sh">' + L.share + '</button><button class="b s" id="bk">' + L.back + '</button></div>';
   document.body.append(m);
   const rv = m.querySelector('#rv');
@@ -443,7 +524,8 @@ function gameOver() {
 function revive() {
   revived = true; gameOn = true;
   // ortadaki 4x4 alanı temizle ve yeni parçalar ver
-  for (let y = 2; y < 6; y++) for (let x = 2; x < 6; x++) { const v = board[y][x]; if (v) burst(BX + x * CS + CS / 2, BY + y * CS + CS / 2, v.col, 3); board[y][x] = null; }
+  for (let y = 2; y < 6; y++) for (let x = 2; x < 6; x++) for (let k = 0; k < 3 && board[y][x] && !board[y][x].wall; k++) hitCell(x, y);
+  gotFlush(); board.forEach(r => r.forEach(v => { if (v && v.tb) v.tb = Math.max(v.tb, 6); })); overWhy = '';
   shake = 0.6; deal(); sfx('win'); if (mode === 'level' && LD) { if (LD.time) { tLeft += 20; timerOn = true; } if (LD.moves) movesLeft += 5; } upd();
 }
 // ===== (29 Kas) PARA: gerçek AdMob reklamı (uygulamada), güçlendiriciler (jeton harcama yeri), günlük ödül =====
@@ -458,11 +540,27 @@ const ZADS = {
   interGap: 120000   // iki geçiş reklamı arası en az 2 dk
 };
 const M = TR ? {
+  nw: 'YENİ!', watch: 'Dikkat:', boom: 'Bomba patladı!', snowLeft: 'kar kaldı', chains: 'zincir kırıldı', colorN: 'toplandı',
+  gChain: '{n} zinciri kır!', gColor: 'Bu renkten {n} blok patlat:', gSnow: 'Bütün karı temizle!',
+  nChain: 'Zincirli blok: bir kez temizlersen zinciri kırılır, ikinci kez temizlersen blok gider.',
+  nShape: 'Şekilli tahta! Boş yerlere blok konmaz, satırlar daha kısa.',
+  nHp: 'Kalın buz! Arkadaşı kurtarmak için buzu 2 kez kır.',
+  nColor: 'Renk avı! Sadece istenen renkteki bloklar sayılır.',
+  nSnow: 'Kar yayılıyor! Kar temizlemediğin her birkaç hamlede kar büyür.',
+  nTb: 'Saatli bomba! Sayı 0 olmadan bombanın satırını ya da sütununu temizle.',
   ad: 'Reklam…', noAd: 'Şu an reklam yok, biraz sonra dene', aim: { h: 'Kırmak istediğin bloğa dokun', b: 'Patlatmak istediğin yere dokun' },
   bn: { h: 'Çekiç', b: 'Bomba', r: 'Yeni parçalar' }, bd: { h: 'Tek bir bloğu kırar. Buzdaki arkadaşı da kurtarır!', b: '3×3 alanı patlatır.', r: 'Elindeki parçaları değiştirir.' },
   buy: 'ile al', free: '▶ Reklam izle, bedava', close: 'Vazgeç', x2: '▶ 2 kat al', daily: 'Günlük ödül', day: 'Gün', take: 'Al',
   streak: 'Her gün gel, ödül büyüsün! 7. gün: 200 🪙 + 🔨', use: 'kullan', save: 'Kurtul:'
 } : {
+  nw: 'NEW!', watch: 'Watch out:', boom: 'The bomb exploded!', snowLeft: 'snow left', chains: 'chains broken', colorN: 'collected',
+  gChain: 'Break {n} chains!', gColor: 'Blast {n} blocks of this colour:', gSnow: 'Clear all the snow!',
+  nChain: 'Chained block: clear it once to break the chain, clear it again to remove it.',
+  nShape: 'Shaped board! Empty gaps can\'t hold blocks, so lines are shorter.',
+  nHp: 'Thick ice! Crack it twice to free your friend.',
+  nColor: 'Colour hunt! Only blocks of the asked colour count.',
+  nSnow: 'Snow spreads! If you don\'t clear snow for a few moves, it grows.',
+  nTb: 'Time bomb! Clear its row or column before the number hits 0.',
   ad: 'Ad…', noAd: 'No ad right now, try again soon', aim: { h: 'Tap the block to smash', b: 'Tap where to blast' },
   bn: { h: 'Hammer', b: 'Bomb', r: 'New pieces' }, bd: { h: 'Smashes one block. Frees a frozen friend too!', b: 'Blasts a 3×3 area.', r: 'Swaps the pieces in your hand.' },
   buy: 'Buy for', free: '▶ Watch an ad, free', close: 'Cancel', x2: '▶ Get 2x', daily: 'Daily reward', day: 'Day', take: 'Claim',
@@ -554,13 +652,13 @@ function hitB(q) {
   const x = Math.floor((q.x - BX) / CS), y = Math.floor((q.y - BY) / CS);
   if (x < 0 || y < 0 || x >= N || y >= N) { aim = null; tgt(); drawBst(); return; }
   const cells = [];
-  if (aim === 'h') { if (!board[y][x]) { sfx('bad', 1, 0.3); return; } cells.push([x, y]); }
-  else for (let j = y - 1; j <= y + 1; j++) for (let i = x - 1; i <= x + 1; i++) if (i >= 0 && j >= 0 && i < N && j < N && board[j][i]) cells.push([i, j]);
+  if (aim === 'h') { if (!board[y][x] || board[y][x].wall) { sfx('bad', 1, 0.3); return; } cells.push([x, y]); }
+  else for (let j = y - 1; j <= y + 1; j++) for (let i = x - 1; i <= x + 1; i++) if (i >= 0 && j >= 0 && i < N && j < N && board[j][i] && !board[j][i].wall) cells.push([i, j]);
   if (!cells.length) { sfx('bad', 1, 0.3); return; }
   bst[aim]--; saveB();
-  let gotNow = 0;
-  cells.forEach(([i, j]) => { const v = board[j][i]; if (v.ice) { gotNow++; freeFriend(i, j, v.who); } else if (v.gift) { gotNow++; burst(BX + i * CS + CS / 2, BY + j * CS + CS / 2, 2, 14); } else burst(BX + i * CS + CS / 2, BY + j * CS + CS / 2, v.col, 8); board[j][i] = null; });
-  if (gotNow) { freed += gotNow; goalHave += gotNow; sfx('win', 1.2, 0.5); }
+  // çekiç ve bomba engeli tamamen kırar (zincir, kalın buz dahil)
+  cells.forEach(([i, j]) => { for (let k = 0; k < 3 && board[j][i]; k++) hitCell(i, j); });
+  gotFlush();
   shake = aim === 'b' ? 0.9 : 0.45; sfx(aim === 'b' ? 'big' : 'clear', 1, 0.8); buzz(aim === 'b' ? [30, 30, 60] : 25); zibo('mad', null);
   aim = null; tgt(); upd();
   if (goalCheck()) return;
@@ -596,7 +694,45 @@ const WN = 50, PER = 20;
 const TINTS = ['', 'hue-rotate(40deg) saturate(1.2)', 'hue-rotate(-40deg)', 'hue-rotate(180deg) saturate(.8)'];
 function world(w) { const k = w % WORLDS.length, round = Math.floor(w / WORLDS.length); const W = WORLDS[k]; return { img: '../assets/scenes/' + W[0] + '.webp', name: (TR ? W[1] : W[2]) + (round ? ' ' + ['', 'II', 'III', 'IV'][round] : ''), tint: TINTS[round % TINTS.length] }; }
 // seviye tanımı (her seviye için sabit: aynı seviye hep aynı kural)
+// (30 Kas) ÇEŞİTLİLİK: yeni mekanikler sırayla açılır, sonra karışık gelir. Her bölüm farklı hissettirir.
+const UNL = { chain: 8, shape: 12, hp: 16, color: 23, snow: 31, tb: 41 };
+const BSH = [
+  ['x..xx..x', '........', '........', '........', 'x......x', 'xx....xx', 'xxx..xxx', 'xxx..xxx'],   // kalp
+  ['xxx..xxx', 'xx....xx', 'xx....xx', 'x......x', 'x......x', '........', 'xxx..xxx', 'xxx..xxx'],   // çam ağacı
+  ['xxx..xxx', 'xx....xx', 'x......x', '........', '........', 'x......x', 'xx....xx', 'xxx..xxx'],   // elmas
+  ['xx....xx', 'xx....xx', '........', '........', '........', '........', 'xx....xx', 'xx....xx'],   // artı
+  ['........', '........', '..x..x..', '........', '........', '..x..x..', '........', '........'],   // delikli
+  ['........', '.x....x.', '........', '...xx...', '...xx...', '........', '.x....x.', '........']    // yıldız noktaları
+];
+function hsh(n, k) { const x = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }
 function levelDef(n) {
+  const D = baseDef(n), i = (n - 1) % PER, w = Math.floor((n - 1) / PER), has = k => n >= UNL[k];
+  if (n === UNL.chain) return { type: 'chain', chains: 5, junk: 3, isNew: 'chain' };
+  if (n === UNL.shape) return { type: 'ice', ice: 2, junk: 2, shape: 4, isNew: 'shape' };
+  if (n === UNL.hp) return { type: 'ice', ice: 3, hp: 2, junk: 4, isNew: 'hp' };
+  if (n === UNL.color) return { type: 'color', color: 0, count: 10, junk: 4, isNew: 'color' };
+  if (n === UNL.snow) return { type: 'snow', snow: 3, spread: 4, junk: 3, isNew: 'snow' };
+  if (n === UNL.tb) return { type: 'gift', gifts: 3, tb: 1, tbN: 12, junk: 5, isNew: 'tb' };
+  if (D.type === 'ice' && n > UNL.chain) {
+    const pool = ['ice', 'chain']; if (has('color')) pool.push('color'); if (has('snow')) pool.push('snow');
+    const ty = pool[Math.floor(hsh(n, 1) * pool.length)];
+    if (ty !== 'ice') { D.ice = 0; D.junk = Math.round((D.junk || 0) * 0.55); }
+    if (ty === 'chain') Object.assign(D, { type: 'chain', chains: Math.min(10, 4 + Math.floor(w / 2) + (i > 10 ? 1 : 0)) });
+    if (ty === 'color') Object.assign(D, { type: 'color', color: Math.floor(hsh(n, 2) * COLORS.length), count: Math.min(24, 10 + w * 2) });
+    if (ty === 'snow') Object.assign(D, { type: 'snow', snow: Math.min(7, 3 + Math.floor(w / 2)), spread: Math.max(2, 4 - Math.floor(w / 6)) });
+  }
+  if (has('shape') && n > UNL.shape && hsh(n, 8) < 0.35) D.shape = Math.floor(hsh(n, 9) * BSH.length);
+  if (D.shape != null && n !== UNL.shape) {   // şekilli tahta daha dar: hedefler %40 küçük, kar daha yavaş
+    ['chains', 'ice', 'snow', 'count', 'gifts'].forEach(k => { if (D[k]) D[k] = Math.max(2, Math.round(D[k] * 0.6)); });
+    if (D.spread) D.spread++;
+  }
+  if (D.type === 'boss' || D.type === 'survive' || D.shape != null) return D;   // şekilli tahtada ek engel yok
+  if (n > UNL.chain + 1 && D.type !== 'chain' && hsh(n, 3) < 0.45) D.chains = 2 + Math.floor(hsh(n, 4) * 3);
+  if (n > UNL.hp && D.type === 'ice' && hsh(n, 5) < 0.5) D.hp = 2;
+  if (n > UNL.tb && D.type !== 'score' && hsh(n, 6) < 0.3) { D.tb = 1 + (hsh(n, 7) < 0.3 ? 1 : 0); D.tbN = 14; }
+  return D;
+}
+function baseDef(n) {
   const w = Math.floor((n - 1) / PER), i = (n - 1) % PER, d = Math.min(1, w / 30), e = Math.min(1, 0.25 + (n - 1) / 40);   // d: 0 → 1 zorluk; e: ilk 30 seviye yumuşak giriş
   const J = v => Math.round(v * e);
   if (i === PER - 1) return { type: 'boss', ice: (w ? 3 : 2) + Math.round(d * 4), time: 60 + Math.round(d * 30), drop: Math.max(2.4, 6 - d * 3), junk: J(6 + Math.round(d * 10)) };
@@ -610,12 +746,24 @@ let LD = null, goalN = 0, goalHave = 0, tLeft = 0, dropT = 0, movesLeft = 0, tim
 function setupLevel() {
   LD = levelDef(lvl); goalHave = 0; timerOn = false;
   const free = () => { for (let t = 0; t < 300; t++) { const x = Math.floor(Math.random() * N), y = Math.floor(Math.random() * N); if (!board[y][x]) return [x, y]; } return null; };
-  for (let k = 0; k < (LD.junk || 0); k++) { const c = free(); if (!c) break; board[c[1]][c[0]] = { col: Math.floor(Math.random() * COLORS.length) }; }
+  if (LD.shape != null) BSH[LD.shape].forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'x') board[y][x] = { wall: true }; }));
+  const nJunk = Math.round((LD.junk || 0) * (LD.shape != null ? 0.4 : 1));
+  for (let k = 0; k < nJunk; k++) { const c = free(); if (!c) break; board[c[1]][c[0]] = { col: Math.floor(Math.random() * COLORS.length) }; }
   const nIce = LD.ice || 0, nGift = LD.gifts || 0;
-  for (let k = 0; k < nIce; k++) { const c = free(); if (c) board[c[1]][c[0]] = { ice: true, who: k % FRIENDS.length }; }
+  for (let k = 0; k < nIce; k++) { const c = free(); if (c) board[c[1]][c[0]] = { ice: true, who: k % FRIENDS.length, hp: LD.hp || 1 }; }
   for (let k = 0; k < nGift; k++) { const c = free(); if (c) board[c[1]][c[0]] = { gift: true, col: k % COLORS.length }; }
-  for (let i = 0; i < N; i++) { if (board[i].every(v => v)) board[i][(i * 3) % N] = null; if (board.every(r => r[i])) board[(i * 5) % N][i] = null; }
-  goalN = LD.type === 'score' ? LD.target : LD.type === 'gift' ? nGift : LD.type === 'survive' ? LD.time : nIce;
+  for (let k = 0; k < (LD.chains || 0); k++) { const c = free(); if (c) board[c[1]][c[0]] = { col: Math.floor(Math.random() * COLORS.length), chain: true }; }
+  if (LD.type === 'color') for (let k = 0; k < 3; k++) { const c = free(); if (c) board[c[1]][c[0]] = { col: LD.color }; }
+  if (LD.snow) { let c = free(); for (let k = 0; k < LD.snow && c; k++) { board[c[1]][c[0]] = { snow: true }; c = snowNext() || free(); } }
+  for (let k = 0; k < (LD.tb || 0); k++) { const c = free(); if (c) board[c[1]][c[0]] = { col: 6, tb: LD.tbN || 14 }; }
+  // hiçbir satır/sütun baştan dolu olmasın (yalnız sade bloklar silinir)
+  const plain = v => v && !v.wall && !v.ice && !v.gift && !v.snow && !v.tb && !v.chain;
+  for (let i = 0; i < N; i++) {
+    if (board[i].every(v => v)) { const x = board[i].findIndex(plain); if (x >= 0) board[i][x] = null; }
+    if (board.every(r => r[i])) { const y = board.findIndex(r => plain(r[i])); if (y >= 0) board[y][i] = null; }
+  }
+  snowCtr = 0; overWhy = '';
+  goalN = LD.type === 'score' ? LD.target : LD.type === 'gift' ? nGift : LD.type === 'survive' ? LD.time : LD.type === 'chain' ? (LD.chains || 0) : LD.type === 'color' ? LD.count : LD.type === 'snow' ? snowLeft() : nIce;
   movesLeft = LD.moves || 0; tLeft = LD.time || 0; dropT = LD.drop || 0;
   need = goalN; freed = 0;
   if (LD.time) { timerOn = true; }
@@ -646,7 +794,8 @@ function ziboDrop() {
 function goalCheck() {
   if (mode !== 'level' || !gameOn) return false;
   let won = false;
-  if (LD.type === 'ice' || LD.type === 'gift') won = goalHave >= goalN;
+  if (LD.type === 'ice' || LD.type === 'gift' || LD.type === 'chain' || LD.type === 'color') won = goalHave >= goalN;
+  if (LD.type === 'snow') won = snowLeft() === 0;
   if (LD.type === 'score') won = score >= goalN;
   if (LD.type === 'boss' && goalHave >= (LD.ice || 0)) won = true;
   if (won) { gameOn = false; setTimeout(levelWin, 900); return true; }
@@ -659,14 +808,23 @@ function goalHtml() {
   if (LD.type === 'ice') return '<img src="' + FRIENDS[0].src + '" alt=""> <b>' + Math.min(goalHave, goalN) + '/' + goalN + '</b> ' + L.freed + ' · ' + lv;
   if (LD.type === 'gift') return '🎁 <b>' + Math.min(goalHave, goalN) + '/' + goalN + '</b> ' + L.gifts + ' · ' + lv;
   if (LD.type === 'score') return '🎯 <b>' + Math.min(score, goalN) + '/' + goalN + '</b> · ' + L.movesLeft + ' <b>' + movesLeft + '</b>';
+  if (LD.type === 'chain') return '⛓️ <b>' + Math.min(goalHave, goalN) + '/' + goalN + '</b> ' + M.chains + ' · ' + lv;
+  if (LD.type === 'color') return '<span class="cdot" style="background:' + COLORS[LD.color][0] + '"></span> <b>' + Math.min(goalHave, goalN) + '/' + goalN + '</b> ' + M.colorN + ' · ' + lv;
+  if (LD.type === 'snow') return '❄️ <b>' + snowLeft() + '</b> ' + M.snowLeft + ' · ' + lv;
   if (LD.type === 'survive') return '⏱ <b>' + tLeft + ' ' + L.sec + '</b> ' + L.survive + ' · ' + lv;
   return '👹 <b>' + Math.min(goalHave, LD.ice) + '/' + LD.ice + '</b> ' + L.freed + ' · ⏱ <b>' + tLeft + '</b> · ' + L.boss;
 }
+function introExtra() {
+  const K = { chain: M.nChain, shape: M.nShape, hp: M.nHp, color: M.nColor, snow: M.nSnow, tb: M.nTb };
+  if (LD.isNew) return '<div class="newm"><b>' + M.nw + '</b> ' + K[LD.isNew] + '</div>';
+  const ob = (LD.chains && LD.type !== 'chain' ? '⛓️' : '') + (LD.hp > 1 ? '🧊🧊' : '') + (LD.tb ? '💣' : '') + (LD.shape != null ? '💠' : '');
+  return ob ? '<p style="font-size:16px;margin:4px 0">' + M.watch + ' ' + ob + '</p>' : '';
+}
 function goalIntro() {
   const t = LD.type, m = document.createElement('div'); m.className = 'modal';
-  const txt = t === 'ice' ? L.gIce.replace('{n}', goalN) : t === 'gift' ? L.gGift.replace('{n}', goalN) : t === 'score' ? L.gScore.replace('{n}', goalN).replace('{m}', LD.moves) : t === 'survive' ? L.gSurvive.replace('{n}', LD.time) : L.gBoss.replace('{n}', LD.ice).replace('{t}', LD.time);
-  const ic = t === 'ice' ? '🧊' : t === 'gift' ? '🎁' : t === 'score' ? '🎯' : t === 'survive' ? '⏱' : '👹';
-  m.innerHTML = '<div class="card"><p style="font-size:15px;color:#8a6a4a;margin:0">' + world(Math.floor((lvl - 1) / PER)).name + '</p><h2>' + L.level + ' ' + lvl + '</h2><div style="font-size:64px;line-height:1.2">' + ic + '</div><p style="font-size:20px">' + txt + '</p><button class="b g" id="go">' + L.play + '</button></div>';
+  const txt = t === 'chain' ? M.gChain.replace('{n}', goalN) : t === 'color' ? M.gColor.replace('{n}', goalN) + ' <span class="cdot big" style="background:' + COLORS[LD.color][0] + '"></span>' : t === 'snow' ? M.gSnow : t === 'ice' ? L.gIce.replace('{n}', goalN) : t === 'gift' ? L.gGift.replace('{n}', goalN) : t === 'score' ? L.gScore.replace('{n}', goalN).replace('{m}', LD.moves) : t === 'survive' ? L.gSurvive.replace('{n}', LD.time) : L.gBoss.replace('{n}', LD.ice).replace('{t}', LD.time);
+  const ic = t === 'chain' ? '⛓️' : t === 'color' ? '🎨' : t === 'snow' ? '❄️' : t === 'ice' ? '🧊' : t === 'gift' ? '🎁' : t === 'score' ? '🎯' : t === 'survive' ? '⏱' : '👹';
+  m.innerHTML = '<div class="card"><p style="font-size:15px;color:#8a6a4a;margin:0">' + world(Math.floor((lvl - 1) / PER)).name + '</p><h2>' + L.level + ' ' + lvl + '</h2><div style="font-size:64px;line-height:1.2">' + ic + '</div><p style="font-size:20px">' + txt + '</p>' + introExtra() + '<button class="b g" id="go">' + L.play + '</button></div>';
   document.body.append(m); timerOn = false;
   m.querySelector('#go').onclick = () => { m.remove(); if (LD.time) timerOn = true; sfx('pick'); };
 }
