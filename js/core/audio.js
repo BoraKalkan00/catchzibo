@@ -501,7 +501,7 @@ CZ.audio = (function () {
     return { peak, rms: Math.sqrt(sum / buf.length), state: ctx.state };
   }
 
-  return { unlock, speak, sfx, charge, music, duck, vibrate, level, vol, setVolume, applyVolume, setTempo: m => { tempo = m; if (trackSrc) trackSrc.playbackRate.setTargetAtTime(Math.min(1.1, Math.max(0.9, m)), ctx.currentTime, 0.5); }, get song() { return songName; } };
+  return { synth: f => { if (enabled() && noiseBuffer) try { f(ctx, sfxBus, noiseBuffer); } catch (e) {} }, unlock, speak, sfx, charge, music, duck, vibrate, level, vol, setVolume, applyVolume, setTempo: m => { tempo = m; if (trackSrc) trackSrc.playbackRate.setTargetAtTime(Math.min(1.1, Math.max(0.9, m)), ctx.currentTime, 0.5); }, get song() { return songName; } };
 })();
 
 // Duraklatma menüsündeki ses ayarları: genel ses, müzik, efektler, karakter sesleri ve titreşim.
